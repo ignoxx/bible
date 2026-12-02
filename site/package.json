@@ -35,6 +35,7 @@
 	},
 	"dependencies": {
 		"@vercel/analytics": "^2.0.1",
+		"posthog-js": "^1.455.4",
 		"three": "^0.186.1"
 	},
 	"overrides": {
