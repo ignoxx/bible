@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { readFileSync } from 'node:fs';
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import Picker from './Picker.svelte';
@@ -17,10 +18,10 @@ afterEach(() => {
 });
 
 /** The toolbar's Back button where the Mac and web toolbars put it (its capsule 68 px in). */
-function back(): HTMLButtonElement {
+function back(open = false): HTMLButtonElement {
 	shown = mount(ToolbarButton, {
 		target: document.body,
-		props: { icon: 'chevron-left', label: 'Back (⌘[)', onclick: () => {} }
+		props: { icon: 'chevron-left', label: 'Back (⌘[)', open, onclick: () => {} }
 	});
 	flushSync();
 	const button = document.querySelector<HTMLButtonElement>('button[aria-label="Back (⌘[)"]')!;
@@ -32,6 +33,24 @@ const pointer = (type: string, pointerType = 'mouse', x = 0, y = 0) =>
 	new PointerEvent(type, { pointerType, clientX: x, clientY: y });
 
 const tip = () => document.querySelector<HTMLElement>('.tooltip');
+
+/** What takes a tooltip away, or stops a pending one from showing. */
+const ends: [string, (button: HTMLElement) => void][] = [
+	['the pointer leaving', (button) => button.dispatchEvent(pointer('pointerleave'))],
+	['a press', (button) => button.dispatchEvent(pointer('pointerdown'))],
+	['a cancelled pointer', (button) => button.dispatchEvent(pointer('pointercancel'))],
+	['a key press', () => window.dispatchEvent(new KeyboardEvent('keydown', { key: '[', metaKey: true }))],
+	['the window losing focus', () => window.dispatchEvent(new FocusEvent('blur'))],
+	['the window resizing', () => window.dispatchEvent(new Event('resize'))]
+];
+
+/** The z-index `file` (under src/lib/read) gives `selector`. */
+const layer = (file: string, selector: string) =>
+	Number(
+		new RegExp(`${selector}\\s*\\{[^}]*z-index:\\s*(\\d+)`).exec(
+			readFileSync(`src/lib/read/${file}`, 'utf8')
+		)?.[1]
+	);
 
 describe('toolbar tooltips', () => {
 	it('leave the label to the page, not the browser', () => {
@@ -54,26 +73,20 @@ describe('toolbar tooltips', () => {
 		expect(tip()?.style.top).toBe('46px');
 	});
 
-	it('go when the pointer leaves or presses, or a key is pressed', () => {
+	it.each(ends)('go on %s', (_, end) => {
 		const button = back();
-		for (const end of [
-			() => button.dispatchEvent(pointer('pointerleave')),
-			() => button.dispatchEvent(pointer('pointerdown')),
-			() => window.dispatchEvent(new KeyboardEvent('keydown', { key: '[', metaKey: true }))
-		]) {
-			button.dispatchEvent(pointer('pointerenter'));
-			vi.advanceTimersByTime(TOOLTIP_DELAY);
-			expect(tip()).not.toBeNull();
-			end();
-			expect(tip()).toBeNull();
-		}
+		button.dispatchEvent(pointer('pointerenter'));
+		vi.advanceTimersByTime(TOOLTIP_DELAY);
+		expect(tip()).not.toBeNull();
+		end(button);
+		expect(tip()).toBeNull();
 	});
 
-	it('never show if the pointer leaves before the delay', () => {
+	it.each(ends)('never show after %s during the delay', (_, end) => {
 		const button = back();
 		button.dispatchEvent(pointer('pointerenter'));
 		vi.advanceTimersByTime(TOOLTIP_DELAY / 2);
-		button.dispatchEvent(pointer('pointerleave'));
+		end(button);
 		vi.advanceTimersByTime(TOOLTIP_DELAY * 4);
 		expect(tip()).toBeNull();
 	});
@@ -83,6 +96,33 @@ describe('toolbar tooltips', () => {
 		button.dispatchEvent(pointer('pointerenter', 'touch'));
 		vi.advanceTimersByTime(TOOLTIP_DELAY * 4);
 		expect(tip()).toBeNull();
+	});
+
+	it('stay off a button whose menu is open', () => {
+		const button = back(true);
+		expect(button.getAttribute('aria-expanded')).toBe('true');
+		button.dispatchEvent(pointer('pointerenter'));
+		vi.advanceTimersByTime(TOOLTIP_DELAY * 4);
+		expect(tip()).toBeNull();
+	});
+
+	it('stay off a picker whose menu is open', () => {
+		shown = mount(Picker, {
+			target: document.body,
+			props: { text: 'John 3', label: 'Jump to a book or chapter (⌘J)', open: true }
+		});
+		flushSync();
+		const button = document.querySelector<HTMLButtonElement>('button.picker')!;
+		button.dispatchEvent(pointer('pointerenter'));
+		vi.advanceTimersByTime(TOOLTIP_DELAY * 4);
+		expect(tip()).toBeNull();
+	});
+
+	it('draw under open menus and sheets', () => {
+		// A neighbouring control's tooltip, which shows under it where menus open.
+		const tooltip = layer('read.css', '\\.tooltip');
+		expect(tooltip).toBeLessThan(layer('ui/Popover.svelte', '\\.popover'));
+		expect(tooltip).toBeLessThan(layer('ui/Sheet.svelte', '\\.layer'));
 	});
 
 	it('go with the button', () => {
