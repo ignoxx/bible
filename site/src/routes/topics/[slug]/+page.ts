@@ -1,16 +1,18 @@
 import { error } from '@sveltejs/kit';
 import { SITE_NAME } from '#lib/config.js';
-import { bookSlug } from '#lib/read/books.js';
+import { bookSlug, chapterPath } from '#lib/read/books.js';
 import { core } from '#lib/read/core.js';
 import { runsText } from '#lib/read/seo/meta.js';
 import { verseHref } from '#lib/read/seo/pages.js';
 import { TOPIC_TRANSLATIONS, TOPICS_PATH, topicName, topicPath, topics } from '#lib/topics/index.js';
+import { passageRef, passages, summary } from '#lib/topics/page.js';
 import type { EntryGenerator, PageLoad } from './$types';
 
 /**
- * A topic from lib/topics/topics.json, each verse in the KJV and the BSB with links to its pages: a
- * plain page, no app (see the verse page's +page.ts). The verses' text comes from the core here,
- * as the page is prerendered.
+ * A topic from lib/topics/topics.json, each verse in the KJV and the BSB with links to its pages and
+ * its chapter, set out by testament in the Bible's order (lib/topics/page.ts): a plain page, no app
+ * (see the verse page's +page.ts). The verses' text comes from the core here, as the page is
+ * prerendered.
  */
 export const prerender = true;
 export const csr = false;
@@ -34,13 +36,55 @@ export const load: PageLoad = async ({ params }) => {
 		const index = book.firstChapter + v.chapter - 1;
 		return {
 			ref: v.ref,
+			book: book.index,
+			bookName: book.name,
+			newTestament: book.newTestament,
+			chapter: v.chapter,
+			verse: v.verse,
+			index,
 			texts: translations.map((t) => {
 				const runs = c.verse(t.id, { book: book.index, chapter: v.chapter, verse: v.verse })?.runs;
 				if (!runs || !runsText(runs)) throw wrong(`${v.ref} isn't in the ${t.abbrev}`);
-				return { id: t.id, abbrev: t.abbrev, runs, href: verseHref(c.books, t.id, index, v.verse) };
+				return { runs, href: verseHref(c.books, t.id, index, v.verse) };
 			})
 		};
 	});
+	// Each testament's verses in the Bible's order, a run of verses in one chapter as one passage. Its
+	// reference opens the chapter at it in the first translation; each translation's name opens the
+	// verse's own page, or the chapter at a passage, whose verse numbers link their own pages.
+	const sections = [
+		{ id: 'old-testament', name: 'Old Testament', newTestament: false },
+		{ id: 'new-testament', name: 'New Testament', newTestament: true }
+	]
+		.map(({ id, name, newTestament }) => {
+			const mine = verses.filter((v) => v.newTestament === newTestament);
+			return {
+				id,
+				name,
+				count: mine.length,
+				passages: passages(mine).map((run) => {
+					const first = run[0];
+					const ref = passageRef(first, run[run.length - 1]);
+					return {
+						ref,
+						href: chapterPath(c.books, translations[0].id, first.index, first.verse),
+						texts: translations.map((t, i) => ({
+							id: t.id,
+							abbrev: t.abbrev,
+							label: `${ref} in the ${t.abbrev}`,
+							href: run.length === 1 ? first.texts[i].href : chapterPath(c.books, t.id, first.index, first.verse),
+							verses: run.map((v) => ({
+								number: v.verse,
+								label: `${v.ref} in the ${t.abbrev}`,
+								runs: v.texts[i].runs,
+								href: v.texts[i].href
+							}))
+						}))
+					};
+				})
+			};
+		})
+		.filter((s) => s.count > 0);
 	const path = topicPath(topic.slug);
 	return {
 		meta: {
@@ -54,9 +98,10 @@ export const load: PageLoad = async ({ params }) => {
 			]
 		},
 		heading: `Bible Verses About ${topic.topic}`,
+		summary: summary(verses, translations),
 		intro: topic.intro,
-		translations: translations.map((t) => ({ id: t.id, abbrev: t.abbrev, name: t.name, copyright: t.copyright })),
-		verses,
+		notice: translations.map((t) => t.copyright),
+		sections,
 		related: topic.related.map((slug) => {
 			const r = all.find((t) => t.slug === slug);
 			if (!r) throw wrong(`its related topic "${slug}" doesn't exist`);
