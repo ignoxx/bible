@@ -113,6 +113,9 @@
 		gap: 4px 16px;
 		width: max-content;
 		max-width: calc(100% - 32px);
+		/* The window clips what overflows it: on a short window, scroll the bar to the focused link. */
+		max-height: calc(100% - 32px);
+		overflow-y: auto;
 		padding: 8px 16px;
 		border-radius: var(--radius-lg);
 		background: var(--raised);
