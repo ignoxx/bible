@@ -23,6 +23,17 @@ export const runsText = (runs: Run[]) =>
 		.replace(/\s+/g, ' ')
 		.trim();
 
+/**
+ * Verses' words in order, with a space between one verse and the next. Joining a chapter's blocks
+ * instead runs words together, because each paragraph and each line of a psalm is its own block
+ * with no space at its end.
+ */
+export const versesText = (verses: { runs: Run[] }[]) =>
+	verses
+		.map((v) => runsText(v.runs))
+		.filter(Boolean)
+		.join(' ');
+
 /** Text cut to at most `max` characters at a word break, ending in an ellipsis when cut. */
 export function clip(text: string, max: number): string {
 	const t = text.replace(/\s+/g, ' ').trim();
@@ -39,10 +50,42 @@ const BRAND = ` | ${SITE_NAME}`;
 
 export const chapterTitle = (label: string, abbrev: string) => `${label} ${abbrev} – Read the Full Chapter${BRAND}`;
 
+/**
+ * A chapter's description names the chapter, then quotes as many of its opening words as fit in a
+ * search snippet's 155 characters, cut at a word. James 1 in the KJV gives
+ * `James 1 (KJV): James, a servant of God… greeting. My brethren, count it all…`.
+ */
+export const chapterDescription = (label: string, abbrev: string, verses: { runs: Run[] }[]) =>
+	clip(`${label} (${abbrev}): ${versesText(verses)}`, 155);
+
 export const bookTitle = (book: Book, abbrev: string) =>
 	`The Book of ${book.name} (${abbrev}) – ${book.chapters === 1 ? '1 Chapter' : `All ${book.chapters} Chapters`}${BRAND}`;
 
 export const translationTitle = (name: string, abbrev: string) => `${name} (${abbrev}) – All 66 Books${BRAND}`;
+
+/**
+ * /read is the reader's own page. It opens where the reader left off, or at the welcome on a first
+ * visit, so it names itself and its translations instead of the chapter it carries.
+ */
+export function readerMeta(translations: { abbrev: string }[]): PageMeta & { type: 'website' } {
+	const abbrevs = translations.map((t) => t.abbrev);
+	const n = abbrevs.length;
+	const list = n > 1 ? `${abbrevs.slice(0, -1).join(', ')} and ${abbrevs[n - 1]}` : (abbrevs[0] ?? '');
+	const count = `${n} ${n === 1 ? 'Translation' : 'Translations'}`;
+	return {
+		title: `Read the Bible Online Free – ${count}${BRAND}`,
+		description: clip(
+			`Read the Bible free online in ${count.toLowerCase()}: ${list}. No account needed; it works offline and opens where you left off.`,
+			155
+		),
+		path: '/read',
+		crumbs: [
+			{ name: 'Home', path: '/' },
+			{ name: 'Read online', path: '/read' }
+		],
+		type: 'website'
+	};
+}
 
 /**
  * `John 3:16 KJV – "For God so loved the…" | Simply My Bible`: as many of the verse's opening words
@@ -79,8 +122,12 @@ export interface PageMeta {
 	/** The canonical path, from the site's root. */
 	path: string;
 	crumbs: Crumb[];
+	/** What a link preview leads with, when not the title ("John 3:16 (KJV)"). */
+	ogTitle?: string;
 	/** The link preview's image (1200 x 630), from the site's root; the site's own otherwise. */
 	image?: string;
+	/** The image described, for those who can't see it. */
+	imageAlt?: string;
 	/** The page's questions and answers, shown on it, as a FAQPage too. */
 	faq?: { question: string; answer: string }[];
 }
