@@ -14,29 +14,52 @@
 	import { Player } from '#lib/demo/player.svelte.js';
 	import { play } from '#lib/demo/sound.js';
 	import { reducedMotion, reveal } from '#lib/motion.svelte.js';
+	import { WEBSITE } from '#lib/read/seo/website.js';
 
-	const title = `${NAME}: a fast, native reader for the Mac | ${SITE_NAME}`;
-	const description =
-		'A very fast, native Bible reader for the Mac. Beautifully typeset, searchable as you type, with highlights, notes and bookmarks kept on your computer.';
+	// The homepage's title leads with the site's name, which every other title ends with.
+	const title = `${SITE_NAME} – Free Bible App for Mac and the Web`;
+	// The hero's intro shows these two sentences as they are, so the search snippet and the JSON-LD
+	// say what the page says. The first is the Mac app's description.
+	const appDescription = 'A free, very fast, native Bible app for the Mac, with the KJV, BSB, WEB and more built in.';
+	const description = `${appDescription} Or read free in your browser, on phones and tablets too.`;
 	const url = `${SITE_URL}/`;
 	const image = `${SITE_URL}/og.jpg`;
 	const imageAlt = `The ${NAME} app icon and name beside the reader open at John 1`;
 
-	const app = JSON.stringify({
+	// The site, this page, and the Mac app it offers. Each value is on the page: the app's name in
+	// the nav, its description in the intro, the price, version and macOS under the buttons.
+	const graph = JSON.stringify({
 		'@context': 'https://schema.org',
-		'@type': 'SoftwareApplication',
-		name: NAME,
-		description,
-		url,
-		image,
-		operatingSystem: 'macOS',
-		applicationCategory: 'ReferenceApplication',
-		offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
-		downloadUrl: DOWNLOAD_URL,
-		softwareVersion: VERSION
+		'@graph': [
+			WEBSITE,
+			{
+				'@type': 'WebPage',
+				'@id': url,
+				url,
+				name: title,
+				description,
+				inLanguage: 'en',
+				isPartOf: { '@id': WEBSITE['@id'] },
+				mainEntity: { '@id': `${url}#app` }
+			},
+			{
+				'@type': 'SoftwareApplication',
+				'@id': `${url}#app`,
+				name: NAME,
+				description: appDescription,
+				url,
+				image,
+				operatingSystem: `macOS ${MIN_MACOS} or later`,
+				applicationCategory: 'ReferenceApplication',
+				offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+				downloadUrl: DOWNLOAD_URL,
+				softwareVersion: VERSION,
+				sameAs: REPO_URL
+			}
+		]
 	}).replaceAll('<', '\\u003c');
 	// A literal closing tag here would end this <script> block.
-	const jsonLd = `<script type="application/ld+json">${app}<\/script>`;
+	const jsonLd = `<script type="application/ld+json">${graph}<\/script>`;
 
 	const player = new Player();
 
@@ -157,11 +180,8 @@
 <main id="top">
 	<header class="hero">
 		<img class="logo" src="/icon.png" width="112" height="112" alt="The {NAME} app icon: an open book with a red ribbon bookmark" />
-		<h1>The Bible, instantly.</h1>
-		<p class="lede">
-			A very fast, native Bible reader for the Mac, written in Rust.<br />
-			Type a reference, press Return, and the passage is already there.
-		</p>
+		<h1>{SITE_NAME}. <span class="tagline">The Bible on your Mac, instantly.</span></h1>
+		<p class="lede">{description}</p>
 		<div class="cta">
 			<Actions />
 			<p class="meta">
@@ -268,6 +288,14 @@
 		font: 700 58px/1.05 var(--display);
 		letter-spacing: -0.035em;
 		text-wrap: balance;
+	}
+
+	.tagline {
+		display: block;
+		margin-top: 10px;
+		color: var(--muted);
+		font-size: 0.6em;
+		letter-spacing: -0.025em;
 	}
 
 	.lede {
@@ -542,10 +570,6 @@
 		.lede {
 			font-size: 16px;
 			line-height: 25px;
-		}
-
-		.lede br {
-			display: none;
 		}
 
 		.showcase {

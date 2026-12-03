@@ -6,6 +6,7 @@
 import { SITE_NAME, SITE_URL } from '#lib/config.js';
 import { bookPath, translationPath } from '../books';
 import type { Book, Run } from '../core';
+import { WEBSITE } from './website';
 
 /**
  * Translations whose verses have pages of their own (/read/kjv/john/3/16). The others' verses are
@@ -135,11 +136,11 @@ export interface PageMeta {
 /** The page as a WebPage of the site, with its breadcrumb trail: a <script> for the <head>. */
 export function jsonLd(page: PageMeta): string {
 	const url = `${SITE_URL}${page.path}`;
-	const site = `${SITE_URL}/#website`;
+	const site = WEBSITE['@id'];
 	const graph = {
 		'@context': 'https://schema.org',
 		'@graph': [
-			{ '@type': 'WebSite', '@id': site, url: `${SITE_URL}/`, name: SITE_NAME, inLanguage: 'en' },
+			WEBSITE,
 			{
 				'@type': 'WebPage',
 				'@id': url,
