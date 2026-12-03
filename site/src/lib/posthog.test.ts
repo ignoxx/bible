@@ -67,6 +67,7 @@ describe('with a key', () => {
 			disable_session_recording: true,
 			disable_surveys: true,
 			respect_dnt: true,
+			property_denylist: ['title'],
 			person_profiles: 'identified_only',
 			persistence: 'localStorage'
 		}));
@@ -182,6 +183,34 @@ describe('event properties', () => {
 		expect(ph.translationId({ id: 'kjv' })).toBe('kjv');
 		expect(ph.translationId({ id: 'mine', imported: { format: 'osis', bytes: 1 } })).toBe('imported');
 		expect(ph.translationId(undefined)).toBe('unknown');
+	});
+
+	it('leave the page title out of what posthog-js sends', async () => {
+		// The reader's tab names an imported translation by the abbreviation its reader gave it
+		// (Shell.svelte), and posthog-js copies the title into each page view.
+		document.title = `John 3 ${TEXT} – Read the Full Chapter`;
+		const sent: { event: string; properties: Record<string, unknown> }[] = [];
+		vi.stubGlobal('fetch', vi.fn(async () => new Response('{}')));
+		let client: PostHog | undefined;
+		ph.start(KEY, HOST, async () => {
+			const m = await import('posthog-js');
+			client = m.default;
+			return m;
+		});
+		await vi.waitFor(() => expect(client).toBeDefined());
+		await settle();
+		// happy-dom's user agent reads as a bot's, whose events posthog-js drops.
+		client!.set_config({ opt_out_useragent_filter: true });
+		client!.on('eventCaptured', (e) => sent.push(e));
+		ph.pageView(after('/read', 'enter'));
+		ph.track('chapter_opened', { translation: 'imported', book: 'john', chapter: 3 });
+		ph.pageLeave(before('/read'));
+		vi.unstubAllGlobals();
+		expect(sent.map((e) => e.event)).toEqual(['$pageview', 'chapter_opened', '$pageleave']);
+		for (const e of sent) {
+			expect(e.properties, e.event).not.toHaveProperty('title');
+			expect(JSON.stringify(e.properties), e.event).not.toContain(TEXT);
+		}
 	});
 
 	it('never carry text from the reader', () => {

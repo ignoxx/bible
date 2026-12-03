@@ -39,6 +39,10 @@ export const config = (host: string): Partial<PostHogConfig> => ({
 	disable_external_dependency_loading: true,
 	advanced_disable_flags: true,
 	respect_dnt: true,
+	// posthog-js adds the page's title to each page view. The reader's tab names a translation
+	// imported in this browser by the abbreviation the reader gave it (Shell.svelte), so the title
+	// stays here; the address names the page.
+	property_denylist: ['title'],
 	person_profiles: 'identified_only',
 	persistence: 'localStorage'
 });
