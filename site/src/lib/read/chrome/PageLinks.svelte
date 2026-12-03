@@ -4,13 +4,17 @@
 	translations. They're for screen readers and search engines, so they stay out of sight until one
 	has keyboard focus, then show as a bar along the window's foot. The reader follows the chapter
 	links itself (ui/follow.ts); the trail goes to the book's and the translation's pages, which an
-	imported or a live translation doesn't have.
+	imported or a live translation doesn't have. On /read, which names no chapter, `browse` adds links
+	to every translation's page, a dozen books' pages and the topics, from seo/browse.ts.
 -->
 <script lang="ts">
 	import { getApp } from '../app.svelte';
 	import { bookOf, bookPath, chapterName, translationPath } from '../books';
 	import { CHAPTERS } from '../core';
+	import { BOOKS_IN, bookLinks, topicsLink, translationLinks } from '../seo/browse';
 	import { follow } from '../ui/follow';
+
+	let { browse = false }: { browse?: boolean } = $props();
 
 	const app = getApp();
 	const here = $derived(app.here.chapter);
@@ -65,6 +69,23 @@
 					>
 				</li>
 			{/each}
+		</ul>
+	{/if}
+	{#if browse}
+		<p>Translations:</p>
+		<ul>
+			{#each translationLinks as link (link.href)}
+				<li><a href={link.href} data-sveltekit-reload>{link.name}</a></li>
+			{/each}
+		</ul>
+		<p>Books in the {BOOKS_IN.abbrev}:</p>
+		<ul>
+			{#each bookLinks as link (link.href)}
+				<li><a href={link.href} data-sveltekit-reload>{link.name}</a></li>
+			{/each}
+		</ul>
+		<ul>
+			<li><a href={topicsLink.href} data-sveltekit-reload>{topicsLink.name}</a></li>
 		</ul>
 	{/if}
 </nav>

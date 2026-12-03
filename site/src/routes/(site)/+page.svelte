@@ -3,6 +3,7 @@
 	import DownloadCount from '#lib/DownloadCount.svelte';
 	import Footer from '#lib/Footer.svelte';
 	import Nav from '#lib/Nav.svelte';
+	import ReadOnline from '#lib/ReadOnline.svelte';
 	import CompareCard from '#lib/cards/CompareCard.svelte';
 	import JumpCard from '#lib/cards/JumpCard.svelte';
 	import SearchCard from '#lib/cards/SearchCard.svelte';
@@ -222,6 +223,8 @@
 			{@render soon()}
 		</div>
 	</section>
+
+	<ReadOnline />
 </main>
 
 <Footer>Scripture on this page is from the KJV, WEB and BSB, which are in the public domain.</Footer>
