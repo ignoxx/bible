@@ -40,7 +40,7 @@ describe('without a key', () => {
 		ph.pageLeave(before('/'));
 		ph.track('chapter_opened', { translation: 'kjv', book: 'john', chapter: 3 });
 		const stop = ph.trackDownloads();
-		document.body.innerHTML = '<a href="/download">Download</a>';
+		document.body.innerHTML = `<a href="${DOWNLOAD_URL}">Download</a>`;
 		document.querySelector('a')!.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
 		stop();
 		await settle();
@@ -116,7 +116,7 @@ describe('with a key', () => {
 		await settle();
 		const stop = ph.trackDownloads();
 		document.body.innerHTML = `
-			<a id="nav" href="/download"><span>Download</span></a>
+			<a id="nav" href="${DOWNLOAD_URL}"><span>Download</span></a>
 			<a id="read" href="/read">Read online</a>
 			<a id="notes" href="${REPO_URL}/releases">Release Notes</a>`;
 		const click = (selector: string, type = 'click', button = 0) =>
@@ -140,9 +140,7 @@ describe('download', () => {
 	const origin = 'https://simplymybible.com';
 	const releases = `${REPO_URL}/releases`;
 
-	it('knows the site’s download and the repo’s release files', () => {
-		expect(ph.download('/download', origin)).toEqual({ platform: 'mac' });
-		expect(ph.download(`${origin}/download`, origin)).toEqual({ platform: 'mac' });
+	it('knows the repo’s release files and the App Store', () => {
 		expect(ph.download(DOWNLOAD_URL, origin)).toEqual({ platform: 'mac' });
 		expect(ph.download(`${releases}/download/v0.3.0/bible-rs-universal.dmg`, origin)).toEqual({
 			platform: 'mac',
@@ -156,6 +154,8 @@ describe('download', () => {
 	it('ignores everything else', () => {
 		for (const href of [
 			'/read',
+			'/download',
+			`${origin}/download`,
 			'/downloads',
 			'https://example.com/download',
 			releases,

@@ -15,7 +15,7 @@
  */
 import type { AfterNavigate, BeforeNavigate } from '$app/navigation';
 import type { CaptureOptions, PostHog, PostHogConfig, Properties } from 'posthog-js';
-import { DOWNLOAD_URL, REPO_URL } from './config.js';
+import { REPO_URL } from './config.js';
 
 /** PostHog's settings: only what's turned on here runs. */
 export const config = (host: string): Partial<PostHogConfig> => ({
@@ -142,8 +142,8 @@ function asset(url: URL): Download | null {
 	return m[1] ? { platform, release: m[1] } : { platform };
 }
 
-/** What a link downloads, if anything: the site's /download (a redirect to DOWNLOAD_URL), a file
- *  on the repo's releases, or the App Store. */
+/** What a link downloads, if anything: a file on the repo's releases, or the App Store.
+ *  /download is a page about the app, so a visit there is not a download. */
 export function download(href: string, origin: string): Download | null {
 	let url: URL;
 	try {
@@ -151,7 +151,6 @@ export function download(href: string, origin: string): Download | null {
 	} catch {
 		return null;
 	}
-	if (url.origin === origin && url.pathname === '/download') return asset(new URL(DOWNLOAD_URL));
 	if (url.hostname === 'apps.apple.com') return { platform: 'ios' };
 	return asset(url);
 }
