@@ -1,6 +1,7 @@
 <!--
-	A topic's page (+page.ts): Marketing's introduction, then each verse in the KJV and the BSB,
-	each linked to its own page, and the related topics.
+	A topic's page (+page.ts): a summary of its list, Marketing's introduction, then the verses by
+	testament in the Bible's order, each in the KJV and the BSB and linked to its own page and its
+	chapter, and the related topics.
 -->
 <script lang="ts">
 	import Capsules from '#lib/read/seo/Capsules.svelte';
@@ -15,34 +16,37 @@
 
 <Meta {...data.meta} />
 
-<Frame
-	crumbs={data.meta.crumbs}
-	reader={{ href: '/read', label: 'Open the reader' }}
-	notice={data.translations.map((t) => t.copyright)}
->
+<Frame crumbs={data.meta.crumbs} reader={{ href: '/read', label: 'Open the reader' }} notice={data.notice}>
 	<header class="head">
 		<h1>{data.heading}</h1>
-		<p class="meta">
-			{data.verses.length} verses in the {data.translations.map((t) => `${t.name} (${t.abbrev})`).join(' and the ')}
-		</p>
+		<p class="meta">{data.summary}</p>
 	</header>
 	<p class="intro">{data.intro}</p>
 
-	<ol class="verses">
-		{#each data.verses as v (v.ref)}
-			<li>
-				<h2><a href={v.texts[0].href}>{v.ref}</a></h2>
-				<dl>
-					{#each v.texts as t (t.id)}
-						<div>
-							<dt><a href={t.href} aria-label="{v.ref} in the {t.abbrev}">{t.abbrev}</a></dt>
-							<dd><Runs runs={t.runs} /></dd>
-						</div>
-					{/each}
-				</dl>
-			</li>
-		{/each}
-	</ol>
+	{#each data.sections as s (s.id)}
+		<section class="testament" aria-labelledby={s.id}>
+			<h2 id={s.id}>{s.name} <span class="count">{s.count} {s.count === 1 ? 'verse' : 'verses'}</span></h2>
+			<ol class="verses">
+				{#each s.passages as p (p.ref)}
+					<li>
+						<h3><a href={p.href}>{p.ref}</a></h3>
+						<dl>
+							{#each p.texts as t (t.id)}
+								<div>
+									<dt><a href={t.href} aria-label={t.label}>{t.abbrev}</a></dt>
+									<dd>
+										{#each t.verses as v, i (v.number)}{#if t.verses.length > 1}{#if i}{' '}{/if}<sup class="n"
+													><a href={v.href} aria-label={v.label}>{v.number}</a></sup
+												>{/if}<Runs runs={v.runs} />{/each}
+									</dd>
+								</div>
+							{/each}
+						</dl>
+					</li>
+				{/each}
+			</ol>
+		</section>
+	{/each}
 
 	<section class="related" aria-labelledby="related">
 		<h2 id="related">Related topics</h2>
@@ -76,17 +80,38 @@
 		font-variation-settings: 'opsz' 18;
 	}
 
+	.testament + .testament {
+		margin-top: 24px;
+	}
+
+	.testament h2 {
+		display: flex;
+		align-items: baseline;
+		justify-content: space-between;
+		gap: 12px;
+		padding-bottom: 12px;
+		font: var(--type-heading);
+		letter-spacing: var(--type-heading-tracking);
+	}
+
+	.testament .count {
+		color: var(--ink-3);
+		font: var(--type-small);
+		font-variant-numeric: tabular-nums;
+		white-space: nowrap;
+	}
+
 	.verses > li {
 		padding: 20px 0;
 		border-top: 1px solid var(--separator);
 	}
 
-	.verses h2 {
+	.verses h3 {
 		margin-bottom: 8px;
 		font: var(--type-ui-strong);
 	}
 
-	.verses h2 a {
+	.verses h3 a {
 		color: var(--accent);
 	}
 
@@ -116,6 +141,21 @@
 		font: var(--type-snippet);
 		font-size: 18px;
 		line-height: 30px;
+	}
+
+	/* A passage's verse numbers, as a verse's page sets them. */
+	.n {
+		margin-right: 3px;
+		font: 600 0.5em/1 var(--font-ui);
+		vertical-align: super;
+	}
+
+	.n a {
+		color: var(--verse);
+	}
+
+	.n a:hover {
+		color: var(--accent);
 	}
 
 	.related {

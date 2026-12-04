@@ -35,7 +35,7 @@ export interface Topic {
 	intro: string;
 	/** Other topics' slugs. */
 	related: string[];
-	/** In the order the page lists them. */
+	/** In Marketing's order. The page sets them out by testament in the Bible's order (page.ts). */
 	verses: TopicVerse[];
 }
 

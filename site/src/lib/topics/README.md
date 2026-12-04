@@ -16,6 +16,7 @@ Written by Marketing against `56e1c91` and checked again against the tree it was
 | `validate.mjs` | Checks every verse against the repo data and checks every content rule (see below). Exits 1 on failure. |
 | `lib.mjs` | Loads `site/src/lib/read/wasm/bible_bg.wasm` and the two `.bbl` files in Node, from this checkout, and reads `SITE_NAME` from `site/src/lib/config.ts`. |
 | `index.ts` | What the site imports: the types, `TOPICS`, the paths and the topics that list a verse. |
+| `page.ts` | How a page sets out its verses (by testament, in the Bible's order, a run of verses in one chapter as one passage) and the summary under its heading. |
 
 Rebuild and check, from this folder: `node build.mjs && node validate.mjs`. The site's type check
 skips the `.mjs` files (`site/tsconfig.json`).
@@ -30,7 +31,7 @@ type Topic = {
   description: string;   // meta description, at most 155 chars, starts with N
   intro: string;         // 60-100 words of original copy (plain text; may contain straight quotes)
   related: string[];     // 4-6 slugs, all guaranteed to exist in this file, never the page's own slug
-  verses: Verse[];       // 20-30 verses, in the curated display order
+  verses: Verse[];       // 20-30 verses, in Marketing's order (the page sorts them: see Page)
 };
 
 type Verse = {
@@ -62,14 +63,23 @@ const runs = c.verse('kjv', v)?.runs;   // styled runs: red letters, small caps,
 Joining the runs that aren't verse numbers gives the same string as `c.copyText('kjv', [v], 'plain')`.
 The build stops on a reference the core doesn't have in either translation.
 
+## Page
+
+The page doesn't keep the file's order. Under the heading, a summary made from the list alone
+(how many verses, from how many books and which testament, the book with the most, the
+translations), then the intro, then the verses under Old Testament and New Testament in the
+Bible's order. Verses that follow one another in a chapter show as one passage, "Hebrews 10:24–25".
+
 ## Links
 
 Each verse links to its verse page in both translations, `/read/{translation}/{book_slug}/{chapter}/{verse}`,
-for example `/read/kjv/john/3/16` and `/read/bsb/psalms/23/4`. A translation without verse pages
-(`VERSE_PAGES` in `site/src/lib/read/seo/meta.ts`) gets the verse's place in its chapter instead,
-`/read/{translation}/{book_slug}/{chapter}#v{verse}`. Every verse page links back to the topics
-that list its verse, `/topics` lists every topic, and the topics sitemap (`/sitemaps/topics.xml`)
-names the index and the 50 pages.
+for example `/read/kjv/john/3/16` and `/read/bsb/psalms/23/4`: from the translation's name, or from
+the verse's number in a passage. A translation without verse pages (`VERSE_PAGES` in
+`site/src/lib/read/seo/meta.ts`) gets the verse's place in its chapter instead,
+`/read/{translation}/{book_slug}/{chapter}#v{verse}`. Each reference opens its chapter in the KJV
+at the verse, `/read/kjv/hebrews/10#v24`, and a passage's translation names open the chapter at it
+in that translation. Every verse page links back to the topics that list its verse, `/topics` lists
+every topic, and the topics sitemap (`/sitemaps/topics.xml`) names the index and the 50 pages.
 
 ## What validate.mjs checks
 
