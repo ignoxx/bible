@@ -14,6 +14,7 @@
 	</div>
 	<p>Made by <a href="https://rasmic.xyz">Micky</a>. {@render children?.()}</p>
 	<div class="links">
+		<a href={resolve('/(site)/about')}>About</a>
 		<a href={resolve('/(site)/privacy')}>Privacy</a>
 		<a href={resolve('/(site)/support')}>Support</a>
 		<a href={REPO_URL}>

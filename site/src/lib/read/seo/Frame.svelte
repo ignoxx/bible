@@ -65,6 +65,7 @@
 			<a href="/">{NAME} for Mac</a>
 			<a href="/read">Web reader</a>
 			<a href={TOPICS_PATH}>Verses by topic</a>
+			<a href="/about">About</a>
 			<a href="/privacy">Privacy</a>
 		</p>
 	</footer>

@@ -371,7 +371,7 @@
 		{#if app.share}<ShareSheet />{/if}
 		{#if app.importSheet}<ImportSheet />{/if}
 		{#if app.shortcuts}<ShortcutsOverlay />{/if}
-		<PageLinks />
+		<PageLinks browse={data.restore} />
 	{/if}
 	{#if app.coreError}
 		<p class="error t-ui" role="alert">The reader couldn’t start: {app.coreError}</p>
