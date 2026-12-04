@@ -1,6 +1,6 @@
 <!--
-	A translation's page (+page.server.ts): what it is, where to start, its books by testament and
-	the other translations. Its own layout (@): the reader's is the whole app.
+	A translation's page (+page.ts): what it is, where to start, its books by testament and the other
+	translations. Its own layout (@): the reader's is the whole app.
 -->
 <script lang="ts">
 	import Frame from '#lib/read/seo/Frame.svelte';
@@ -21,6 +21,13 @@
 		</p>
 		<p class="license">{data.info.license}</p>
 	</header>
+
+	<section class="about" aria-labelledby="about">
+		<h2 id="about">About this translation</h2>
+		{#each data.about as paragraph, i (i)}
+			<p>{paragraph}</p>
+		{/each}
+	</section>
 
 	<nav aria-labelledby="start">
 		<h2 id="start">Start reading</h2>
@@ -84,6 +91,21 @@
 		font: var(--type-label);
 		letter-spacing: var(--type-label-tracking);
 		text-transform: uppercase;
+	}
+
+	.about {
+		margin-bottom: 40px;
+	}
+
+	.about p {
+		font-family: var(--font-reading);
+		font-size: 19px;
+		line-height: 1.6;
+		font-variation-settings: 'opsz' 18;
+	}
+
+	.about p + p {
+		margin-top: 16px;
 	}
 
 	nav + nav {
@@ -156,6 +178,10 @@
 		h1 {
 			font-size: 36px;
 			line-height: 44px;
+		}
+
+		.about p {
+			font-size: 17px;
 		}
 	}
 </style>
