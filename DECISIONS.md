@@ -507,7 +507,9 @@ also a static page that search engines can index.
   links to its verse pages, and each verse page links back to the topics that list it.
 - **The site and the apps have different names.** The apps are "Bible" (`NAME`). The website is
   "Simply My Bible" (`SITE_NAME`, at simplymybible.com). It ends every title and is `og:site_name`
-  and the WebSite's name in the JSON-LD.
+  and the WebSite's name in the JSON-LD. The homepage's title and h1 start with it instead. A
+  search for the site should find a page that shows its name, and until December 2026 the
+  homepage had it only in its metadata.
 - **Hydration never shows a wrong layout.** The first client render matches the server's.
   Saved settings are applied after mount. An inline script in `app.html` sets the theme and
   accent before the first paint. When saved settings change the typesetting (verse per line,

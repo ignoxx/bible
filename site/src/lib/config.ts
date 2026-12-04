@@ -11,8 +11,9 @@ export const MIN_MACOS = '11';
 /** The apps' name, on the Mac and iPhone, and in the site's headings and links that name them. */
 export const NAME = 'Bible';
 /**
- * The website's name. Every page's title ends with it, and it is og:site_name and the WebSite's
- * name in the JSON-LD. src/lib/topics/build.mjs reads it from here for the topic pages' titles.
+ * The website's name. The homepage's title and h1 start with it and every other title ends with
+ * it. It is og:site_name and the WebSite's name in the JSON-LD (src/lib/read/seo/website.ts).
+ * src/lib/topics/build.mjs reads it from here for the topic pages' titles.
  */
 export const SITE_NAME = 'Simply My Bible';
 export const REPO_URL = 'https://github.com/michaelshimeles/bible';
