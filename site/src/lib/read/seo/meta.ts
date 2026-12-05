@@ -62,7 +62,11 @@ export const chapterDescription = (label: string, abbrev: string, verses: { runs
 export const bookTitle = (book: Book, abbrev: string) =>
 	`The Book of ${book.name} (${abbrev}) – ${book.chapters === 1 ? '1 Chapter' : `All ${book.chapters} Chapters`}${BRAND}`;
 
-export const translationTitle = (name: string, abbrev: string) => `${name} (${abbrev}) – All 66 Books${BRAND}`;
+/**
+ * `King James Version (KJV) – Read Online Free | Simply My Bible`. The description says it's all 66
+ * books; with that in the title too, every translation's would run past 65 characters.
+ */
+export const translationTitle = (name: string, abbrev: string) => `${name} (${abbrev}) – Read Online Free${BRAND}`;
 
 /**
  * /read is the reader's own page. It opens where the reader left off, or at the welcome on a first
