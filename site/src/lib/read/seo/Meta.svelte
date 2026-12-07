@@ -11,13 +11,25 @@
 		noindex?: boolean;
 	}
 
-	let { title, ogTitle, description, path, crumbs, image, imageAlt, faq, tabTitle, type = 'article', noindex = false }: Props =
-		$props();
+	let {
+		title,
+		ogTitle,
+		description,
+		path,
+		crumbs,
+		image,
+		imageAlt,
+		faq,
+		mainEntity,
+		tabTitle,
+		type = 'article',
+		noindex = false
+	}: Props = $props();
 
 	const url = $derived(`${SITE_URL}${path}`);
 	const card = $derived(ogTitle ?? title);
 	const picture = $derived(`${SITE_URL}${image ?? '/og.jpg'}`);
-	const ld = $derived(jsonLd({ title, description, path, crumbs, faq }));
+	const ld = $derived(jsonLd({ title, description, path, crumbs, faq, mainEntity }));
 </script>
 
 <svelte:head>

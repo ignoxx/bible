@@ -135,6 +135,8 @@ export interface PageMeta {
 	imageAlt?: string;
 	/** The page's questions and answers, shown on it, as a FAQPage too. */
 	faq?: { question: string; answer: string }[];
+	/** What the page is about, as a node of its own that its WebPage points at (the Mac app on /download). */
+	mainEntity?: { '@type': string; '@id': string };
 }
 
 /** The page as a WebPage of the site, with its breadcrumb trail: a <script> for the <head>. */
@@ -153,8 +155,10 @@ export function jsonLd(page: PageMeta): string {
 				description: page.description,
 				inLanguage: 'en',
 				isPartOf: { '@id': site },
-				breadcrumb: { '@id': `${url}#breadcrumb` }
+				breadcrumb: { '@id': `${url}#breadcrumb` },
+				...(page.mainEntity ? { mainEntity: { '@id': page.mainEntity['@id'] } } : {})
 			},
+			...(page.mainEntity ? [page.mainEntity] : []),
 			...(page.faq?.length
 				? [
 						{
