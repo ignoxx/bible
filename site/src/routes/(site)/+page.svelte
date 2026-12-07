@@ -10,19 +10,18 @@
 	import StudyCard from '#lib/cards/StudyCard.svelte';
 	import ThemesCard from '#lib/cards/ThemesCard.svelte';
 	import TypesetCard from '#lib/cards/TypesetCard.svelte';
-	import { ARCH, DOWNLOAD_URL, MIN_MACOS, NAME, REPO_URL, SITE_NAME, SITE_URL, VERSION } from '#lib/config.js';
+	import { ARCH, MIN_MACOS, NAME, REPO_URL, SITE_NAME, SITE_URL, VERSION } from '#lib/config.js';
 	import Showcase from '#lib/demo/Showcase.svelte';
 	import { Player } from '#lib/demo/player.svelte.js';
 	import { play } from '#lib/demo/sound.js';
 	import { reducedMotion, reveal } from '#lib/motion.svelte.js';
-	import { WEBSITE } from '#lib/read/seo/website.js';
+	import { MAC_APP, WEBSITE } from '#lib/read/seo/website.js';
 
 	// The homepage's title leads with the site's name, which every other title ends with.
 	const title = `${SITE_NAME} – Free Bible App for Mac and the Web`;
 	// The hero's intro shows these two sentences as they are, so the search snippet and the JSON-LD
-	// say what the page says. The first is the Mac app's description.
-	const appDescription = 'A free, very fast, native Bible app for the Mac, with the KJV, BSB, WEB and more built in.';
-	const description = `${appDescription} Or read free in your browser, on phones and tablets too.`;
+	// say what the page says. The first is the Mac app's description, which /download shows too.
+	const description = `${MAC_APP.description} Or read free in your browser, on phones and tablets too.`;
 	const url = `${SITE_URL}/`;
 	const image = `${SITE_URL}/og.jpg`;
 	const imageAlt = `The ${NAME} app icon and name beside the reader open at John 1`;
@@ -41,22 +40,9 @@
 				description,
 				inLanguage: 'en',
 				isPartOf: { '@id': WEBSITE['@id'] },
-				mainEntity: { '@id': `${url}#app` }
+				mainEntity: { '@id': MAC_APP['@id'] }
 			},
-			{
-				'@type': 'SoftwareApplication',
-				'@id': `${url}#app`,
-				name: NAME,
-				description: appDescription,
-				url,
-				image,
-				operatingSystem: `macOS ${MIN_MACOS} or later`,
-				applicationCategory: 'ReferenceApplication',
-				offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
-				downloadUrl: DOWNLOAD_URL,
-				softwareVersion: VERSION,
-				sameAs: REPO_URL
-			}
+			MAC_APP
 		]
 	}).replaceAll('<', '\\u003c');
 	// A literal closing tag here would end this <script> block.
