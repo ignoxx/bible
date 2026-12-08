@@ -4,6 +4,7 @@
 //! chooses it and escape closes, so a book you know is a few keys away.
 
 use bible_core::BookId;
+use bible_core::reference::BookNames;
 use eframe::egui::{self, Align2, Key, Modifiers, Response, ScrollArea, Sense, Ui, vec2};
 
 use crate::icons;
@@ -30,6 +31,8 @@ pub struct Books<'a> {
     pub searchable: &'a [BookId],
     /// A book's name in the list.
     pub name: &'a dyn Fn(BookId) -> String,
+    /// The names typing reads besides the English ones (the reading translation's own).
+    pub names: &'a BookNames,
     /// The menu's width.
     pub width: f32,
 }
@@ -63,7 +66,9 @@ fn rows(books: &Books<'_>, query: &str) -> (Vec<Row>, Option<usize>) {
         out.extend(books.listed.iter().map(|&b| row(b, (books.name)(b))));
         return (out, Some(separator));
     }
-    let matches = bible_core::reference::filter_books(query)
+    let matches = books
+        .names
+        .filter_books(query)
         .into_iter()
         .filter(|b| books.searchable.contains(b))
         .map(|b| row(b, (books.name)(b)))

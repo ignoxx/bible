@@ -51,7 +51,7 @@ fn translations_list_the_bundled_texts() {
     let (bible, dir) = open("translations");
     let list = bible.translations();
     let ids: Vec<&str> = list.iter().map(|t| t.id.as_str()).collect();
-    assert_eq!(ids, ["kjv", "web", "bsb", "asv", "ylt", "dby", "wbs"]);
+    assert_eq!(ids, ["kjv", "web", "bsb", "asv", "ylt", "dby", "wbs", "rv1909", "bes"]);
     assert!(
         list.iter().all(|t| t.origin == TranslationOrigin::Bundled && t.license.starts_with("Public Domain"))
     );
@@ -59,6 +59,10 @@ fn translations_list_the_bundled_texts() {
     assert!(list[0].red_letters && list[2].headings);
     bible.prepare("kjv".into()).unwrap();
     assert!(bible.prepare("nlt".into()).is_err());
+    // The Spanish texts: their chapters carry the book as they name it.
+    assert_eq!((list[7].abbrev.as_str(), list[7].year), ("RV1909", Some(1909)));
+    let c = bible.chapter("rv1909".into(), index("jn 3"), ContentOptions::default());
+    assert_eq!((c.status, c.book_name.as_str()), (ChapterStatus::Ready, "Juan"));
     let _ = std::fs::remove_dir_all(dir);
 }
 

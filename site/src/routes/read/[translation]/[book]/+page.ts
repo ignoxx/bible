@@ -1,5 +1,5 @@
 import { error } from '@sveltejs/kit';
-import { bookFromSlug, bookPath, bookSlug, chapterName, chapterPath } from '#lib/read/books.js';
+import { bookFromSlug, bookPath, bookSlug, chapterPath } from '#lib/read/books.js';
 import { core } from '#lib/read/core.js';
 import { bookTitle, clip, crumbs, runsText } from '#lib/read/seo/meta.js';
 import { bookPages } from '#lib/read/seo/pages.js';
@@ -20,35 +20,38 @@ export const load: PageLoad = async ({ params }) => {
 	if (!c.bundled.includes(id) || !book) error(404, 'No such book');
 	const translations = await Promise.all(c.bundled.map((t) => c.load(t)));
 	const info = translations.find((t) => t.id === id)!;
+	// "Juan" in a Spanish text: the book, its chapters and its neighbours as the translation names
+	// them. Addresses keep the English names.
+	const name = c.bookName(id, book);
 	const first = c.chapter(id, book.firstChapter, contentOptions(defaultTypography()));
 	const chapters = Array.from({ length: book.chapters }, (_, i) => {
 		const index = book.firstChapter + i;
 		const opening = c.verses(id, index)[0];
 		return {
 			n: i + 1,
-			label: chapterName(c.books, index),
+			label: c.chapterLabel(id, index),
 			href: chapterPath(c.books, id, index),
 			opening: opening ? clip(runsText(opening.runs), 120) : ''
 		};
 	});
 	const neighbour = (i: number) => {
 		const b = c.books[i];
-		return b && { name: b.name, href: bookPath(id, b) };
+		return b && { name: c.bookName(id, b), href: bookPath(id, b) };
 	};
-	const intro = first.bookTitle && first.bookTitle !== book.name ? `${first.bookTitle}. ` : '';
+	const intro = first.bookTitle && first.bookTitle !== name ? `${first.bookTitle}. ` : '';
 
 	return {
 		meta: {
-			title: bookTitle(book, info.abbrev),
+			title: bookTitle({ ...book, name }, info.abbrev),
 			description: clip(
-				`${intro}Read the book of ${book.name} in the ${info.name}, ${book.chapters === 1 ? 'its one chapter' : `all ${book.chapters} chapters`}, free online. ${chapters[0].opening}`,
+				`${intro}Read the book of ${name} in the ${info.name}, ${book.chapters === 1 ? 'its one chapter' : `all ${book.chapters} chapters`}, free online. ${chapters[0].opening}`,
 				155
 			),
 			path: bookPath(id, book),
-			crumbs: crumbs(info, book)
+			crumbs: crumbs(info, book, undefined, undefined, name)
 		},
 		info,
-		book: { name: book.name, title: first.bookTitle, chapters: book.chapters },
+		book: { name, title: first.bookTitle, chapters: book.chapters },
 		chapters,
 		prev: neighbour(book.index - 1),
 		next: neighbour(book.index + 1),

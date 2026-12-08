@@ -313,6 +313,21 @@ mod tests {
     }
 
     #[test]
+    fn book_abbreviations_are_kept_and_optional() {
+        let mut b = TranslationBuilder::new(TranslationMeta { id: "x".into(), ..Default::default() });
+        b.set_book_title(BookId(42), Some("Juan"), None);
+        b.set_book_abbrev(BookId(42), "Jn");
+        let t = b.finish();
+        let meta = read_meta(&encode(&t, 3).unwrap()).unwrap();
+        assert_eq!((meta.books[42].short.as_str(), meta.books[42].abbrev.as_str()), ("Juan", "Jn"));
+        // A book without one writes no field, so files made before abbreviations read the same.
+        let json = serde_json::to_string(&meta.books[0]).unwrap();
+        assert_eq!(json, r#"{"short":"Genesis","long":""}"#);
+        let old: crate::model::BookTitle = serde_json::from_str(&json).unwrap();
+        assert_eq!(old.abbrev, "");
+    }
+
+    #[test]
     fn rejects_garbage() {
         assert!(decode(b"nope").is_err());
         assert!(decode(b"BIBL\x01\x00\x02\x00\x00\x00{}\x00").is_err());

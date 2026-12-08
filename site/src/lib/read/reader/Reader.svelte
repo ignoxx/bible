@@ -9,7 +9,7 @@
 <script lang="ts">
 	import { onMount, tick, untrack } from 'svelte';
 	import { getApp, refCmp, type ReaderHandle, type Words } from '../app.svelte';
-	import { CHAPTERS, chapterLabel, type TextSpan, type VerseRef } from '../core';
+	import { CHAPTERS, type TextSpan, type VerseRef } from '../core';
 	import Chapter from './Chapter.svelte';
 	import LiveNotice from './LiveNotice.svelte';
 	import Parallel, { type Column } from './Parallel.svelte';
@@ -81,7 +81,7 @@
 	}
 
 	function parallelLabel(index: number): string {
-		return app.core ? chapterLabel(index).toUpperCase() : '';
+		return app.core ? app.core.chapterLabel(translation, index).toUpperCase() : '';
 	}
 
 	// ------------------------------------------------------------------ geometry
@@ -779,8 +779,9 @@
 				<Chapter
 					{index}
 					content={app.content(translation, index)}
-					label={app.core ? chapterLabel(index) : ''}
+					label={app.core ? app.core.chapterLabel(translation, index) : ''}
 					{abbrev}
+					language={app.info(translation)?.language}
 					marks={app.marks(translation, index)}
 					selected={selectedIn(index)}
 					flash={flash?.chapter === index ? flash.verse : null}

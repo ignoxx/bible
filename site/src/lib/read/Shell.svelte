@@ -109,10 +109,11 @@
 		return { size, lineHeight: Math.round((size * 36) / 22) / size, measure: 680 / 22 };
 	});
 
-	/** The tab follows the chapter being read. While /read shows the welcome, it keeps the page's title. */
+	/** The tab follows the chapter being read, named as its translation names it ("Juan 3"). While
+	 *  /read shows the welcome, it keeps the page's title. */
 	const title = $derived(
 		app.core && !app.onboarding
-			? chapterTitle(chapterLabel(app.here.chapter), app.info(s.translation)?.abbrev ?? '')
+			? chapterTitle(app.chapterName(app.here.chapter) || chapterLabel(app.here.chapter), app.info(s.translation)?.abbrev ?? '')
 			: data.title
 	);
 

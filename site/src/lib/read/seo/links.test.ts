@@ -42,7 +42,7 @@ let translationPages: string[];
 
 beforeAll(async () => {
 	translationPages = (await core()).bundled.map(translationPath);
-	expect(translationPages).toHaveLength(7);
+	expect(translationPages).toHaveLength(9);
 });
 
 function expectBrowseLinks(links: Set<string>) {

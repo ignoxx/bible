@@ -18,6 +18,8 @@ struct Source {
     id: &'static str,
     abbrev: &'static str,
     name: &'static str,
+    /// BCP-47 language tag.
+    language: &'static str,
     ebible_id: &'static str,
     sha256: &'static str,
     license: &'static str,
@@ -29,6 +31,7 @@ const SOURCES: &[Source] = &[
         id: "kjv",
         abbrev: "KJV",
         name: "King James Version",
+        language: "en",
         ebible_id: "eng-kjv2006",
         sha256: "77bbe9c78f4f588b1465e49ddad986293a09e7f4b140abe7248232c8c5ae2a5b",
         license: "Public Domain (outside the United Kingdom)",
@@ -39,6 +42,7 @@ const SOURCES: &[Source] = &[
         id: "web",
         abbrev: "WEB",
         name: "World English Bible",
+        language: "en",
         ebible_id: "engwebp",
         sha256: "6b47e6553ce0bd71902fe4b4ba71a5d7d862928e2ce47936acdda345bc6c5dd0",
         license: "Public Domain",
@@ -49,6 +53,7 @@ const SOURCES: &[Source] = &[
         id: "asv",
         abbrev: "ASV",
         name: "American Standard Version",
+        language: "en",
         ebible_id: "eng-asv",
         sha256: "161ac2da2b0668cd7c6d3a2bffbf13aeb5c58b9a0ba3bfab0f576b232cb4adc8",
         license: "Public Domain",
@@ -58,6 +63,7 @@ const SOURCES: &[Source] = &[
         id: "bsb",
         abbrev: "BSB",
         name: "Berean Standard Bible",
+        language: "en",
         ebible_id: "engbsb",
         sha256: "872c04668a29fe674c0013b6ebcbbcc81bc30dd0d9ae9f6e85bc53489749b37d",
         license: "Public Domain (dedicated April 30, 2023)",
@@ -69,6 +75,7 @@ const SOURCES: &[Source] = &[
         id: "ylt",
         abbrev: "YLT",
         name: "Young's Literal Translation",
+        language: "en",
         ebible_id: "engylt",
         sha256: "987b38d903546e16af66caa69cab40c5abc1959db9ea64168531a497abc59d5c",
         license: "Public Domain",
@@ -78,6 +85,7 @@ const SOURCES: &[Source] = &[
         id: "dby",
         abbrev: "DBY",
         name: "Darby Translation",
+        language: "en",
         ebible_id: "engDBY",
         sha256: "ebb1952e7ee657e6e45065178257009185ba89230de3c59d88e740ac60fd1a70",
         license: "Public Domain",
@@ -88,12 +96,45 @@ const SOURCES: &[Source] = &[
         id: "wbs",
         abbrev: "WBS",
         name: "Webster Bible",
+        language: "en",
         ebible_id: "engwebster",
         sha256: "16748b10c224e0ec0acdf183b76741ba618e3b8f1c3a15f1a6464c04331a6b78",
         license: "Public Domain",
         copyright: "The Holy Bible, Containing the Old and New Testaments, in the Common Version, with \
                     Amendments of the Language by Noah Webster, LL.D. (1833). Public domain.",
     },
+    Source {
+        id: "rv1909",
+        abbrev: "RV1909",
+        name: "Reina-Valera 1909",
+        language: "es",
+        ebible_id: "spaRV1909",
+        sha256: "56937c2be9ad278aed91370d6a15a98fe976f275d0cbaa6e26910291d949c7a5",
+        license: "Public Domain",
+        copyright: "Santa Biblia, Reina-Valera 1909, the translation of Reina and Valera. Public domain \
+                    (dominio público).",
+    },
+    Source {
+        id: "bes",
+        abbrev: "BES",
+        name: "La Biblia en Español Sencillo",
+        language: "es",
+        ebible_id: "spabes",
+        sha256: "45c412d35fd1cbcf51ad4405ed0c3dea840cb7db39b157c0bbebd244fe51c578",
+        license: "Public Domain",
+        copyright: "La Biblia en Español Sencillo 2026, translated and edited by Irma Flores, AudioBiblia.org. \
+                    Public domain.",
+    },
+];
+
+/// Book abbreviations for a Spanish source that has none of its own (`\toc3`): the ones Palabra de
+/// Dios para ti (eBible.org `spapddpt`) gives in its `\toc3` markers.
+const SPANISH_ABBREVIATIONS: [&str; 66] = [
+    "Gn", "Ex", "Lv", "Nm", "Dt", "Jos", "Jue", "Rt", "1 S", "2 S", "1 R", "2 R", "1 Cr", "2 Cr", "Esd",
+    "Neh", "Est", "Job", "Sal", "Pr", "Ec", "Cnt", "Is", "Jer", "Lm", "Ez", "Dn", "Os", "Jl", "Am", "Abd",
+    "Jon", "Miq", "Nah", "Hab", "Sof", "Hag", "Zac", "Mal", "Mt", "Mc", "Lc", "Jn", "Hch", "Ro", "1 Co",
+    "2 Co", "Gl", "Ef", "Flp", "Col", "1 Ts", "2 Ts", "1 Ti", "2 Ti", "Tit", "Flm", "Heb", "Stg", "1 P",
+    "2 P", "1 Jn", "2 Jn", "3 Jn", "Jud", "Ap",
 ];
 
 fn main() -> Result<()> {
@@ -267,7 +308,7 @@ fn build_data(root: &Path, ids: &[String]) -> Result<()> {
             id: s.id.into(),
             abbrev: s.abbrev.into(),
             name: s.name.into(),
-            language: "en".into(),
+            language: s.language.into(),
             license: s.license.into(),
             copyright: s.copyright.into(),
             source: format!(
@@ -283,6 +324,12 @@ fn build_data(root: &Path, ids: &[String]) -> Result<()> {
             let mut text = String::new();
             std::io::Read::read_to_string(&mut f, &mut text).with_context(|| name.clone())?;
             usfm::UsfmParser::new(&mut b).parse(&text)?;
+        }
+        if s.language == "es" {
+            // Kept only where the source gives none.
+            for (book, abbrev) in bible_core::BookId::all().zip(SPANISH_ABBREVIATIONS) {
+                b.set_book_abbrev(book, abbrev);
+            }
         }
         let warnings = std::mem::take(&mut b.warnings);
         let t = b.finish();

@@ -21,7 +21,9 @@ export const TRANSLATIONS = [
 	{ id: 'asv', abbrev: 'ASV', name: 'American Standard Version' },
 	{ id: 'ylt', abbrev: 'YLT', name: "Young's Literal Translation" },
 	{ id: 'dby', abbrev: 'DBY', name: 'Darby Translation' },
-	{ id: 'wbs', abbrev: 'WBS', name: 'Webster Bible' }
+	{ id: 'wbs', abbrev: 'WBS', name: 'Webster Bible' },
+	{ id: 'rv1909', abbrev: 'RV1909', name: 'Reina-Valera 1909' },
+	{ id: 'bes', abbrev: 'BES', name: 'La Biblia en Español Sencillo' }
 ] as const;
 
 export const translationLinks: Link[] = TRANSLATIONS.map((t) => ({ href: translationPath(t.id), name: t.name }));

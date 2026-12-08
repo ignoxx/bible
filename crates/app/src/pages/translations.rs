@@ -416,12 +416,18 @@ impl State {
         let tile = Rect::from_min_size(pos2(x, y), vec2(56.0, 48.0));
         p.shadows.control.paint(&painter, tile, 12.0);
         painter.rect_filled(tile, 12.0, p.raised);
-        let g = widgets::line(&painter, &m.abbrev, theme::ui_bold(15.0), p.accent, 0.0);
+        // A long abbreviation ("RV1909") gets a smaller size, so it keeps a margin in the tile.
+        let mut size = 15.0;
+        let mut g = widgets::line(&painter, &m.abbrev, theme::ui_bold(size), p.accent, 0.0);
+        if g.size().x > tile.width() - 12.0 {
+            size = 12.0;
+            g = widgets::line(&painter, &m.abbrev, theme::ui_bold(size), p.accent, 0.0);
+        }
         let gx = tile.center().x - g.size().x / 2.0;
         widgets::paint_on_baseline(
             &painter,
             gx,
-            css_baseline(tile.top() + 14.0, 20.0, 15.0, false),
+            css_baseline(tile.top() + 14.0, 20.0, size, false),
             g,
             p.accent,
         );

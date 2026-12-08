@@ -3,6 +3,7 @@
 
 use eframe::egui::{self, Color32, FontId, Rect, Sense, Stroke, StrokeKind, Ui, pos2, vec2};
 
+use bible_core::reference::BookNames;
 use bible_core::study::HighlightColor;
 use bible_core::{BookId, VerseRef};
 
@@ -37,6 +38,7 @@ impl State {
         let book_name = |b: BookId| {
             t.as_ref().map(|t| t.meta.book_short(b).to_string()).unwrap_or_else(|| b.name().into())
         };
+        let names = t.as_ref().map(|t| BookNames::of(&t.meta)).unwrap_or_default();
 
         let all = env.study.highlights_dated();
         let mut books: Vec<BookId> = all.iter().map(|(v, _)| v.book).collect();
@@ -87,6 +89,7 @@ impl State {
             listed: &books,
             searchable: &books,
             name: &book_name,
+            names: &names,
             width: 180.0,
         };
         match book_filter::show(&resp, p, filter) {

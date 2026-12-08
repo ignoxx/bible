@@ -38,8 +38,9 @@
 
 	<h2>Translations</h2>
 	<p>
-		The KJV, WEB, BSB, ASV, YLT, Darby and Webster translations are built in and work offline. They
-		are all in the public domain.
+		The KJV, WEB, BSB, ASV, YLT, Darby and Webster translations, and the Spanish Reina-Valera 1909
+		and La Biblia en Español Sencillo, are built in and work offline. They are all in the public
+		domain.
 	</p>
 
 	<h2>Privacy</h2>

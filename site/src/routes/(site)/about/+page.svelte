@@ -27,7 +27,9 @@
 		asv: 'published in 1901.',
 		ylt: "Robert Young's translation in its 1898 edition.",
 		dby: "J. N. Darby's translation in its 1890 edition.",
-		wbs: "Noah Webster's 1833 revision of the KJV."
+		wbs: "Noah Webster's 1833 revision of the KJV.",
+		rv1909: 'the Reina-Valera translation into Spanish, in its 1909 edition.',
+		bes: 'a translation into Spanish by Irma Flores (AudioBiblia.org), in its 2026 edition.'
 	};
 </script>
 

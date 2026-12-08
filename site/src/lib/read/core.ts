@@ -40,6 +40,12 @@ export interface Book {
 	newTestament: boolean;
 }
 
+/** A book as a translation in another language names it ("Juan", "Jn"). */
+export interface BookName {
+	name: string;
+	abbrev: string;
+}
+
 /** The core's canonical sections, with zero-based book indices. */
 export interface BibleSection {
 	name: string;
@@ -246,6 +252,7 @@ export class Core {
 	readonly bundled: string[] = wasm.bundledTranslations();
 	readonly #loading = new Map<string, Promise<TranslationInfo>>();
 	readonly #info = new Map<string, TranslationInfo>();
+	readonly #names = new Map<string, BookName[] | null>();
 
 	constructor(readonly fetchBytes: (id: string) => Promise<Uint8Array>) {}
 
@@ -269,6 +276,7 @@ export class Core {
 		const info: TranslationInfo = this.bible.load(bytes);
 		this.#info.set(info.id, info);
 		this.#loading.set(info.id, Promise.resolve(info));
+		this.#names.delete(info.id);
 		return info;
 	}
 
@@ -284,6 +292,47 @@ export class Core {
 		this.bible.unload(id);
 		this.#info.delete(id);
 		this.#loading.delete(id);
+		this.#names.delete(id);
+	}
+
+	/**
+	 * The books as a loaded translation in another language names them, by book index; null for
+	 * one that keeps the English names (every English text) or isn't loaded yet.
+	 */
+	bookNames(id: string): BookName[] | null {
+		if (!this.has(id)) return null;
+		let names = this.#names.get(id);
+		if (names === undefined) {
+			names = this.bible.bookNames(id) as BookName[] | null;
+			this.#names.set(id, names);
+		}
+		return names;
+	}
+
+	/** A book's name as translation `id` gives it: "Juan" in a Spanish text, else the English name.
+	 *  Only for showing: addresses keep the English name (books.ts `bookSlug`). */
+	bookName(id: string, book: Book): string {
+		return this.bookNames(id)?.[book.index]?.name ?? book.name;
+	}
+
+	/** A book's abbreviation as translation `id` gives it: "Jn" in a Spanish text, else "John". */
+	bookAbbrev(id: string, book: Book): string {
+		return this.bookNames(id)?.[book.index]?.abbrev ?? book.abbrev;
+	}
+
+	/** "Juan 3": `chapterLabel` with the book as translation `id` names it. */
+	chapterLabel(id: string, index: number): string {
+		return this.bible.chapterLabelIn(id, index);
+	}
+
+	/** `filterBooks`, reading the book names translation `id` gives too. */
+	filterBooks(id: string, input: string): number[] {
+		return Array.from(this.bible.filterBooksIn(id, input));
+	}
+
+	/** `suggestReferences`, reading and labelling with the book names translation `id` gives. */
+	suggestReferences(id: string, input: string, limit: number): Reference[] {
+		return this.bible.suggestReferencesIn(id, input, limit);
 	}
 
 	has(id: string): boolean {
@@ -398,3 +447,9 @@ async function start(): Promise<Core> {
 }
 /** The books a type-ahead book filter offers for what's typed, best first (all 66 for nothing). */
 export const filterBooks = (input: string): number[] => Array.from(wasm.filterBooks(input));
+/** Whether a translation's own book names stand in for the English canon's: its language isn't
+ *  English (the core's `TranslationMeta::names_books`). */
+export const namesBooks = (info: { language: string } | undefined): boolean => {
+	const lang = info?.language.split(/[-_]/)[0] ?? '';
+	return lang !== '' && lang.toLowerCase() !== 'en';
+};

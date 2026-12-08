@@ -17,8 +17,12 @@ import {
 	core as startCore,
 	chapterLabel,
 	chapterVerses,
+	filterBooks,
+	namesBooks,
 	planDays,
+	suggestReferences,
 	type Book,
+	type BookName,
 	type BibleSection,
 	type ChapterContent,
 	type ContentOptions,
@@ -30,6 +34,7 @@ import {
 	type PlanInfo,
 	type PlanProgress,
 	type ReadingSession,
+	type Reference,
 	type StudyItem,
 	type TextSpan,
 	type TranslationInfo,
@@ -323,16 +328,48 @@ export class ReadApp {
 		return this.search.position !== null;
 	}
 
-	/** "Romans 8", or "Rom 8" `short` (compact toolbars). */
+	/** "Romans 8", or "Rom 8" `short` (compact toolbars); "Romanos 8", "Ro 8" in a Spanish text. */
 	chapterName(index: number, short = false): string {
 		const books = this.core?.books;
-		if (!books) {
+		const id = this.textTranslation();
+		// A text in another language keeps the page's label (in its names) until it has loaded.
+		if (!books || (namesBooks(this.info(id)) && !this.loaded.has(id))) {
 			const n = this.#initNames;
 			return index === n.index ? (short ? n.short : n.label) : '';
 		}
-		if (!short) return chapterLabel(index);
+		const names = this.#ownNames();
+		if (!short) return names && this.core ? this.core.chapterLabel(id, index) : chapterLabel(index);
 		const book = books.findLast((b) => b.firstChapter <= index) ?? books[0];
-		return `${book.abbrev} ${index - book.firstChapter + 1}`;
+		return `${names?.[book.index]?.abbrev ?? book.abbrev} ${index - book.firstChapter + 1}`;
+	}
+
+	/** The names the text being read gives the books, when it's in another language and has
+	 *  loaded; null keeps the English names. */
+	#ownNames(): BookName[] | null {
+		const id = this.textTranslation();
+		return this.core && this.loaded.has(id) ? this.core.bookNames(id) : null;
+	}
+
+	/** A book's name as the text being read gives it: "John", or "Juan" in a Spanish text. */
+	bookName(index: number): string {
+		return this.#ownNames()?.[index]?.name ?? this.books[index]?.name ?? '';
+	}
+
+	/** A book's abbreviation as the text being read gives it: "Rom", or "Ro" in a Spanish text. */
+	bookAbbrev(index: number): string {
+		return this.#ownNames()?.[index]?.abbrev ?? this.books[index]?.abbrev ?? '';
+	}
+
+	/** The books typed text could mean, best first, reading the text's own book names too. */
+	filterBooks(query: string): number[] {
+		const id = this.textTranslation();
+		return this.core && this.#ownNames() ? this.core.filterBooks(id, query) : filterBooks(query);
+	}
+
+	/** Readings of a typed reference, best first, reading the text's own book names too. */
+	suggestReferences(query: string, limit: number): Reference[] {
+		const id = this.textTranslation();
+		return this.core && this.#ownNames() ? this.core.suggestReferences(id, query, limit) : suggestReferences(query, limit);
 	}
 
 	// ---------------------------------------------------------------- startup

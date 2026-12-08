@@ -3,7 +3,9 @@
 export const memory: WebAssembly.Memory;
 export const __wbg_bible_free: (a: number, b: number) => void;
 export const bibleSections: (a: number) => void;
+export const bible_bookNames: (a: number, b: number, c: number, d: number) => void;
 export const bible_chapter: (a: number, b: number, c: number, d: number, e: number, f: number) => void;
+export const bible_chapterLabelIn: (a: number, b: number, c: number, d: number, e: number) => void;
 export const bible_clearReading: (a: number, b: number, c: number) => void;
 export const bible_copySpan: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => void;
 export const bible_copyText: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => void;
@@ -13,6 +15,7 @@ export const bible_deleteCustomPlan: (a: number, b: number, c: number, d: number
 export const bible_duplicateCustomPlan: (a: number, b: number, c: number, d: number) => void;
 export const bible_eraseStudy: (a: number, b: number) => void;
 export const bible_exportStudy: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => void;
+export const bible_filterBooksIn: (a: number, b: number, c: number, d: number, e: number, f: number) => void;
 export const bible_finishPlan: (a: number, b: number, c: number, d: number, e: number, f: number) => void;
 export const bible_generation: (a: number) => number;
 export const bible_has: (a: number, b: number, c: number) => number;
@@ -43,6 +46,7 @@ export const bible_spanColor: (a: number, b: number, c: number, d: number, e: nu
 export const bible_startPlan: (a: number, b: number, c: number, d: number, e: number) => void;
 export const bible_stopPlan: (a: number, b: number, c: number, d: number) => void;
 export const bible_studyItems: (a: number, b: number, c: number, d: number, e: number, f: number) => void;
+export const bible_suggestReferencesIn: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => void;
 export const bible_toggleBookmark: (a: number, b: number, c: number) => void;
 export const bible_unload: (a: number, b: number, c: number) => void;
 export const bible_verse: (a: number, b: number, c: number, d: number, e: number) => void;

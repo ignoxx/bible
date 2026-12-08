@@ -9,6 +9,7 @@ use bible_core::books::{
     BIBLE_SECTIONS, BibleSection, BookId, ChapterIdx, FIRST_NT_BOOK, SECTION_COUNT, Testament, VerseRef,
 };
 use bible_core::library::Library;
+use bible_core::reference::BookNames;
 use bible_core::search::{Query, Scope};
 use bible_core::study::{HighlightColor, StudyStore};
 use eframe::egui::text::{LayoutJob, TextFormat, TextWrapping};
@@ -980,8 +981,13 @@ impl Sidebar {
                 }
                 let (row, _) = ui.allocate_exact_size(vec2(ui.available_width(), 32.0), Sense::hover());
                 let select = Rect::from_min_size(row.min, vec2(168.0, 32.0));
+                // English texts keep the canon's names here ("Song of Solomon"); a translation in
+                // another language gives its own ("Cantar de los Cantares").
+                let book_name = |b: BookId| {
+                    if t.meta.names_books() { t.meta.book_short(b) } else { b.name() }.to_string()
+                };
                 let label = match self.scope {
-                    Scope::Book(b) => b.name().to_string(),
+                    Scope::Book(b) => book_name(b),
                     _ => "All books".into(),
                 };
                 let resp = select_field(ui, p, select, &label, "scope-book");
@@ -1003,7 +1009,8 @@ impl Sidebar {
                     here: Some(book),
                     listed: &listed,
                     searchable: &searchable,
-                    name: &|b: BookId| b.name().to_string(),
+                    name: &book_name,
+                    names: &BookNames::of(&t.meta),
                     width: 200.0,
                 };
                 match book_filter::show(&resp, p, books) {

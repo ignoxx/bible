@@ -181,7 +181,7 @@
 				onclick={() => (scopeMenu = !scopeMenu)}
 			>
 				<Icon name="book" size={16} heavy class="lead" />
-				<span class="value">{typeof scope === 'number' ? books[scope]?.name : 'All books'}</span>
+				<span class="value">{typeof scope === 'number' ? (books[scope] ? app.bookName(scope) : undefined) : 'All books'}</span>
 				<Icon name="chevrons-up-down" size={16} heavy class="chevrons" />
 			</button>
 			<Checkbox label="Whole words" bind:checked={app.settings.wholeWords} />

@@ -8,6 +8,7 @@ change, so the publishers' pages are linked below.
 | Translation | How to get it free in bible-rs | Key, limits and terms |
 |---|---|---|
 | KJV, WEB, BSB, ASV, YLT, Darby, Webster | Built in | Public domain. |
+| **Spanish:** Reina-Valera 1909 (RV1909), La Biblia en Español Sencillo (BES) | Built in | Public domain. See "Spanish translations" below. |
 | **NLT** (Tyndale) | Settings → Translations → **Add NLT**. On the web reader, pick **NLT** in the translation menu (see below) | No key needed: 50 verses a request, 500 requests a day. An optional free key from [api.nlt.to](https://api.nlt.to/) raises that to 500 verses and 5,000 requests. Non-commercial use only, and consistent with [Tyndale's purpose](https://www.tyndale.com/purpose). At most 500 verses are kept on disk, and never a whole book. Tyndale's credit line appears under each chapter. |
 | **NET Bible** (bible.org) | Settings → Translations → **Add NET** | No key needed ([labs.bible.org](https://labs.bible.org/api/)). Non-commercial use may quote the text in any form. "(NET)" and the acknowledgment appear under each chapter, linked to netbible.org. Requests are spaced 1 s apart, and chapters are kept for 30 days. |
 | **ESV** (Crossway) | Settings → Translations → **Get Free Key…** opens [api.esv.org](https://api.esv.org/account/create-application/). Create an "API application" there, paste the key, then **Add ESV** | Non-commercial use only. 5,000 requests a day, 1,000 an hour, 60 a minute. At most 500 verses are stored, and never more than half a book. The notice under each chapter links to esv.org. |
@@ -34,6 +35,25 @@ the translation's name only, in its text and its image. Tyndale's credit line is
 [newlivingtranslation.com](https://www.newlivingtranslation.com). Highlights, notes and bookmarks
 work as in other translations, but a highlight of some words colours the whole verse, so that no
 NLT text is saved with it.
+
+**Spanish translations.** Two Spanish Bibles are built in, converted from eBible.org's USFM
+downloads the same way as the English ones. Both pages were checked on 8 December 2026:
+
+| Built in | eBible.org page | Licence there | Copyright line stored in the bundled file |
+|---|---|---|---|
+| Reina-Valera 1909 (`rv1909`) | [spaRV1909](https://ebible.org/find/details.php?id=spaRV1909) | "Public Domain" ("Dominio Público"). Translation by Reina y Valera. | "Santa Biblia, Reina-Valera 1909, the translation of Reina and Valera. Public domain (dominio público)." |
+| La Biblia en Español Sencillo (`bes`) | [spabes](https://ebible.org/find/details.php?id=spabes) | "Public Domain". Translated and edited by Irma Flores, [AudioBiblia.org](https://audiobiblia.org). | "La Biblia en Español Sencillo 2026, translated and edited by Irma Flores, AudioBiblia.org. Public domain." |
+
+Each download's own `copr.htm` says the same ([LICENSES/bibles.md](LICENSES/bibles.md)), and
+eBible.org's [copyright list](https://ebible.org/Scriptures/copyright.php) puts both under "Public
+Domain Bibles". The archives' SHA-256 digests are pinned in `xtask/src/main.rs`, so a rebuild
+uses the same text. eBible.org updated the BES page on 7 December 2026. The bundled BES is the
+edition its `copr.htm` dates 30 October 2026, so a fresh download no longer matches the pin.
+
+The Reina-Valera 1960 isn't on eBible.org's list at all, and it isn't bundled. Other Spanish texts eBible.org lists as copyrighted (La Biblia de las Américas, the
+Nueva Biblia Latinoamericana de Hoy, the Reina Valera Gómez and others) are never bundled either.
+Someone with a copy they're allowed to use can bring it in with **Import File…**. Two more Spanish
+texts on the public-domain list (`spabll`, `spablm`) could be bundled later.
 
 **API.Bible.** API.Bible's free Starter plan is for non-commercial use and covers up to three
 licensed Bibles and 5,000 calls a month. Its Bibles page also says Standard License Bibles need a

@@ -13,7 +13,7 @@
 <script lang="ts">
 	import { tick } from 'svelte';
 	import { getApp } from '../app.svelte';
-	import { filterBooks, parseReferenceIn, type Book } from '../core';
+	import { parseReferenceIn, type Book } from '../core';
 	import { Icon, Popover } from '../ui';
 	import { follow } from '../ui/follow';
 
@@ -39,9 +39,12 @@
 	/** What's been typed: a book's name on the books, a chapter's number on the chapters. */
 	let query = $state('');
 	/** The books it could mean, best first. */
-	const matches = $derived(query ? filterBooks(query) : []);
+	const matches = $derived(query ? app.filterBooks(query) : []);
 
-	const name = (b: Book) => (b.name.length > MAX_NAME ? b.abbrev : b.name);
+	const name = (b: Book) => {
+		const n = app.bookName(b.index);
+		return n.length > MAX_NAME ? app.bookAbbrev(b.index) : n;
+	};
 
 	/** A book's column across both testaments (0–5) and its row. */
 	function spot(i: number): [number, number] {
@@ -278,7 +281,7 @@
 						<Icon name="chevron-left" size={16} heavy />
 						Books
 					</button>
-					<span class="title">{book.name}</span>
+					<span class="title">{app.bookName(book.index)}</span>
 				</div>
 				<div class="separator"></div>
 				<div class="grid">

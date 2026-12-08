@@ -1727,7 +1727,7 @@ impl BibleApp {
         let tmeta = self.library.get(&self.settings.translation).map(|e| e.meta.clone());
         // Compact windows shorten the book: "Rom 8".
         let book_name = if compact {
-            c.book().info().abbrev.to_string()
+            tmeta.as_ref().map_or(c.book().info().abbrev, |m| m.book_abbrev(c.book())).to_string()
         } else {
             tmeta
                 .as_ref()

@@ -1,7 +1,8 @@
 //! Parsing human-typed references: "jn 3:16", "Rom 8", "1co13:4-7", "ii kings 2", "song 2",
 //! "revalation 21" (typo-tolerant), "jude 3" (single-chapter books take a verse).
 
-use crate::books::{BOOKS, BookId, ChapterIdx, VerseRef};
+use crate::books::{BOOK_COUNT, BOOKS, BookId, ChapterIdx, VerseRef};
+use crate::model::TranslationMeta;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Reference {
@@ -34,20 +35,38 @@ impl Reference {
 
 /// Formats a contiguous verse range: "John 3:16", "John 3:16–18".
 pub fn format_range(from: VerseRef, to: VerseRef) -> String {
+    range_label(from, to, BookId::name, BookId::ref_name)
+}
+
+/// [`format_range`] with the book named as `meta` names it, when its language isn't English:
+/// "Juan 3:16–18".
+pub fn format_range_in(meta: &TranslationMeta, from: VerseRef, to: VerseRef) -> String {
+    if !meta.names_books() {
+        return format_range(from, to);
+    }
+    range_label(from, to, |b| meta.book_short(b), |b| meta.ref_name(b))
+}
+
+fn range_label<'a>(
+    from: VerseRef,
+    to: VerseRef,
+    name: impl Fn(BookId) -> &'a str,
+    ref_name: impl Fn(BookId) -> &'a str,
+) -> String {
     if from == to || from.book != to.book || from.chapter != to.chapter {
         if from.book == to.book && from.chapter != to.chapter {
             return format!(
                 "{} {}:{}–{}:{}",
-                from.book.name(),
+                name(from.book),
                 from.chapter,
                 from.verse,
                 to.chapter,
                 to.verse
             );
         }
-        return from.to_string();
+        return format!("{} {}:{}", ref_name(from.book), from.chapter, from.verse);
     }
-    format!("{} {}:{}–{}", from.book.ref_name(), from.chapter, from.verse, to.verse)
+    format!("{} {}:{}–{}", ref_name(from.book), from.chapter, from.verse, to.verse)
 }
 
 /// The best single interpretation of `input`, if any.
@@ -66,15 +85,144 @@ pub fn parse_book(input: &str) -> Option<BookId> {
 
 /// Ranked interpretations of `input` (book candidates combined with the typed numbers).
 pub fn suggest(input: &str, limit: usize) -> Vec<Reference> {
-    let Some(parts) = split(input) else { return Vec::new() };
-    let mut out = Vec::new();
-    for (book, _score) in book_candidates(&parts.book_key, parts.ordinal) {
-        if let Some(r) = in_book(book, &parts.nums) {
-            out.push(r);
-            if out.len() >= limit {
-                break;
+    BookNames::default().suggest(input, limit)
+}
+
+/// The names a translation in another language gives the books ("Juan", "San Mateo", "Hch"),
+/// read alongside the English ones while it's the one being read, so "Juan 3:16", "mateo 5" and
+/// "hch 2" find John 3:16, Matthew 5 and Acts 2. English translations add none, which leaves every
+/// reading exactly as the English canon's.
+#[derive(Debug, Clone, Default)]
+pub struct BookNames {
+    /// Indexed by [`BookId`]; empty when the translation adds no names.
+    books: Vec<OwnNames>,
+}
+
+/// One book's names, folded as typed keys are ("sanmateo"): lower case, no accents or spaces.
+#[derive(Debug, Clone, Default)]
+struct OwnNames {
+    name: String,
+    /// The name's later words ("mateo" in "San Mateo"), which can start what's typed too.
+    words: Vec<String>,
+    abbrev: String,
+}
+
+impl BookNames {
+    /// The names `meta` gives the books, when its language isn't English
+    /// ([`TranslationMeta::names_books`]).
+    pub fn of(meta: &TranslationMeta) -> Self {
+        if !meta.names_books() {
+            return Self::default();
+        }
+        let books = BookId::all()
+            .map(|b| {
+                let short = meta.book_short(b);
+                let words = short
+                    .split(|c: char| c.is_whitespace() || c == '-')
+                    .skip(1)
+                    .map(fold)
+                    .filter(|w| !w.is_empty() && !w.chars().all(|c| c.is_ascii_digit()))
+                    .collect();
+                OwnNames { name: fold(short), words, abbrev: fold(meta.book_abbrev(b)) }
+            })
+            .collect();
+        Self { books }
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.books.is_empty()
+    }
+
+    /// [`parse`], reading these names too.
+    pub fn parse(&self, input: &str) -> Option<Reference> {
+        self.suggest(input, 1).into_iter().next()
+    }
+
+    /// [`suggest`], reading these names too.
+    pub fn suggest(&self, input: &str, limit: usize) -> Vec<Reference> {
+        let Some(parts) = split(input) else { return Vec::new() };
+        let mut out = Vec::new();
+        for (book, _score) in self.book_candidates(&parts.book_key, parts.ordinal) {
+            if let Some(r) = in_book(book, &parts.nums) {
+                out.push(r);
+                if out.len() >= limit {
+                    break;
+                }
             }
         }
+        out
+    }
+
+    /// [`filter_books`], reading these names too.
+    pub fn filter_books(&self, input: &str) -> Vec<BookId> {
+        let s = input.trim();
+        if s.is_empty() {
+            return BookId::all().collect();
+        }
+        match split(s) {
+            Some(parts) => {
+                self.book_candidates(&parts.book_key, parts.ordinal).into_iter().map(|(b, _)| b).collect()
+            }
+            None => match s.parse::<u8>() {
+                Ok(n @ 1..=3) => {
+                    BookId::all().filter(|b| b.name().starts_with(char::from(b'0' + n))).collect()
+                }
+                _ => Vec::new(),
+            },
+        }
+    }
+
+    /// [`book_candidates`], scoring these names too.
+    pub fn book_candidates(&self, key: &str, ordinal: Option<u8>) -> Vec<(BookId, i32)> {
+        let own = (self.books.len() == BOOK_COUNT).then(|| {
+            let key = fold(key);
+            let full_key = match ordinal {
+                Some(n) => format!("{n}{key}"),
+                None => key.clone(),
+            };
+            (key, full_key)
+        });
+        candidates(key, ordinal, |book, popularity| match &own {
+            Some((key, full_key)) => self.books[book.index()].score(key, full_key, popularity),
+            None => i32::MIN,
+        })
+    }
+}
+
+impl OwnNames {
+    /// Scored as an English name would be, plus one, so that on a tie the translation's own reading
+    /// wins: in Spanish "mc" is Marcos (Mark), where the English aliases read Micah.
+    fn score(&self, key: &str, full_key: &str, popularity: i32) -> i32 {
+        let len = |s: &str| s.chars().count() as i32;
+        let bare = self.name.trim_start_matches(|c: char| c.is_ascii_digit());
+        let abbrev = self.abbrev.trim_start_matches(|c: char| c.is_ascii_digit());
+        if key.is_empty() || bare.is_empty() {
+            i32::MIN
+        } else if self.name == full_key || (!self.abbrev.is_empty() && self.abbrev == full_key) {
+            1001
+        } else if bare.starts_with(key) {
+            901 - (len(bare) - len(key)) + popularity
+        } else if self.words.iter().any(|w| w.starts_with(key))
+            || (!abbrev.is_empty() && abbrev.starts_with(key))
+        {
+            801 + popularity
+        } else if len(key) >= 2 && is_subsequence(key, bare) && key.chars().next() == bare.chars().next() {
+            601 - (len(bare) - len(key)) + popularity
+        } else if len(key) >= 4 {
+            let head: String = bare.chars().take(key.chars().count()).collect();
+            let d = damerau_levenshtein(key, bare).min(damerau_levenshtein(key, &head));
+            if d <= 2 { 501 - 60 * d as i32 + popularity } else { i32::MIN }
+        } else {
+            i32::MIN
+        }
+    }
+}
+
+/// `s` as a typed key: its letters and digits, lower case, accents folded ("1 Reyes" → "1reyes").
+fn fold(s: &str) -> String {
+    let mut out = String::new();
+    for c in s.chars().filter(|c| c.is_alphanumeric()) {
+        crate::search::fold_char(c, &mut out);
     }
     out
 }
@@ -113,17 +261,7 @@ pub fn parse_in(input: &str, book: BookId) -> Option<Reference> {
 /// candidates of a typed reference ("jn", "1co", "song", "revalation"), so the filter and the
 /// jump palette read names the same way. Chapter and verse numbers after the name are ignored.
 pub fn filter_books(input: &str) -> Vec<BookId> {
-    let s = input.trim();
-    if s.is_empty() {
-        return BookId::all().collect();
-    }
-    match split(s) {
-        Some(parts) => book_candidates(&parts.book_key, parts.ordinal).into_iter().map(|(b, _)| b).collect(),
-        None => match s.parse::<u8>() {
-            Ok(n @ 1..=3) => BookId::all().filter(|b| b.name().starts_with(char::from(b'0' + n))).collect(),
-            _ => Vec::new(),
-        },
-    }
+    BookNames::default().filter_books(input)
 }
 
 struct Parts {
@@ -180,6 +318,12 @@ fn normalized_name(b: &crate::books::BookInfo) -> String {
 
 /// Book candidates for a typed key, best first.
 pub fn book_candidates(key: &str, ordinal: Option<u8>) -> Vec<(BookId, i32)> {
+    candidates(key, ordinal, |_, _| i32::MIN)
+}
+
+/// Book candidates for a typed key, best first, each book scored by the English canon's names and
+/// by `own(book, popularity)`, whichever reads it better.
+fn candidates(key: &str, ordinal: Option<u8>, own: impl Fn(BookId, i32) -> i32) -> Vec<(BookId, i32)> {
     let full_key = match ordinal {
         Some(n) => format!("{n}{key}"),
         None => key.to_string(),
@@ -215,6 +359,7 @@ pub fn book_candidates(key: &str, ordinal: Option<u8>) -> Vec<(BookId, i32)> {
                 best = 500 - 60 * d as i32 + popularity;
             }
         }
+        best = best.max(own(book, popularity));
         if best > i32::MIN {
             scored.push((book, best));
         }
@@ -356,6 +501,103 @@ mod tests {
         assert_eq!(p("jo", job), None);
         assert_eq!(p("1 john", job), None);
         assert_eq!(p("jo 50", job), None);
+    }
+
+    /// Book names the way a Spanish USFM file gives them (`\\h`, `\\toc3`), for a few books.
+    fn spanish_meta(language: &str) -> TranslationMeta {
+        let mut b = crate::model::TranslationBuilder::new(TranslationMeta {
+            language: language.into(),
+            ..Default::default()
+        });
+        for (code, name, abbrev) in [
+            ("MAT", "San Mateo", "Mt"),
+            ("MRK", "Marcos", "Mc"),
+            ("JHN", "Juan", "Jn"),
+            ("ACT", "Hechos", "Hch"),
+            ("1JN", "1 Juan", "1 Jn"),
+            ("EZK", "Ezequiel", "Ez"),
+            ("REV", "Apocalipsis", "Ap"),
+            ("GEN", "Génesis", "Gn"),
+            ("1KI", "1 Reyes", "1 R"),
+        ] {
+            let book = BookId::from_code(code).unwrap();
+            b.set_book_title(book, Some(name), None);
+            b.set_book_abbrev(book, abbrev);
+        }
+        b.finish().meta
+    }
+
+    #[test]
+    fn a_translations_own_book_names() {
+        let names = BookNames::of(&spanish_meta("es"));
+        assert!(!names.is_empty());
+        let p = |s: &str| names.parse(s).map(|r| r.display()).unwrap_or_else(|| "-".into());
+        assert_eq!(p("Juan 3:16"), "John 3:16");
+        assert_eq!(p("juan 3"), "John 3");
+        assert_eq!(p("1 Juan 4:8"), "1 John 4:8");
+        assert_eq!(p("Génesis 1:1"), "Genesis 1:1");
+        assert_eq!(p("genesis 1"), "Genesis 1");
+        // A later word of the name starts it too: "San Mateo".
+        assert_eq!(p("mateo 5:3"), "Matthew 5:3");
+        assert_eq!(p("San Mateo 5"), "Matthew 5");
+        assert_eq!(p("Hechos 2:38"), "Acts 2:38");
+        assert_eq!(p("hch 2"), "Acts 2");
+        assert_eq!(p("apocalipsis 21"), "Revelation 21");
+        assert_eq!(p("ap 21"), "Revelation 21");
+        assert_eq!(p("1 r 18"), "1 Kings 18");
+        // Abbreviations the English aliases read as other books.
+        assert_eq!(p("mc 1"), "Mark 1");
+        assert_eq!(p("ez 37"), "Ezekiel 37");
+        assert_eq!(parse("mc 1").unwrap().display(), "Micah 1");
+        assert_eq!(parse("ez 7").unwrap().display(), "Ezra 7");
+        // Typos, as in English.
+        assert_eq!(p("apocalisis 21"), "Revelation 21");
+        // English still reads.
+        assert_eq!(p("john 3:16"), "John 3:16");
+        assert_eq!(p("rev 21"), "Revelation 21");
+        assert_eq!(p("jn 3:16"), "John 3:16");
+        assert_eq!(names.filter_books("jua")[0].name(), "John");
+        assert_eq!(names.filter_books("hechos")[0].name(), "Acts");
+        // English alone doesn't read them.
+        assert!(parse("hch 2").is_none_or(|r| r.display() != "Acts 2"));
+        assert!(parse("apocalipsis 21").is_none_or(|r| r.display() != "Revelation 21"));
+    }
+
+    #[test]
+    fn english_translations_add_no_names() {
+        for lang in ["en", "en-US", ""] {
+            let names = BookNames::of(&spanish_meta(lang));
+            assert!(names.is_empty(), "{lang:?}");
+            for input in ["juan 3", "mc 1", "ez 7", "jn 3:16", "revalation 21", "1co13:4-7", "jo 3", "song 2"]
+            {
+                assert_eq!(names.suggest(input, 8), suggest(input, 8), "{lang:?} {input}");
+                assert_eq!(names.filter_books(input), filter_books(input), "{lang:?} {input}");
+            }
+        }
+    }
+
+    #[cfg(feature = "bundled")]
+    #[test]
+    fn spanish_bundled_book_names() {
+        for id in ["rv1909", "bes"] {
+            let names = BookNames::of(&crate::bundled::load(id).unwrap().meta);
+            let p = |s: &str| names.parse(s).map(|r| r.display()).unwrap_or_else(|| "-".into());
+            assert_eq!(p("Juan 3:16"), "John 3:16", "{id}");
+            assert_eq!(p("Mateo 6:33"), "Matthew 6:33", "{id}");
+            assert_eq!(p("Éxodo 20"), "Exodus 20", "{id}");
+            assert_eq!(p("Salmos 23"), "Psalm 23", "{id}");
+            assert_eq!(p("sal 23"), "Psalm 23", "{id}");
+            assert_eq!(p("Santiago 1:5"), "James 1:5", "{id}");
+            assert_eq!(p("stg 1:5"), "James 1:5", "{id}");
+            assert_eq!(p("Hechos 2:38"), "Acts 2:38", "{id}");
+            assert_eq!(p("Romanos 8:28"), "Romans 8:28", "{id}");
+            assert_eq!(p("1 Corintios 13"), "1 Corinthians 13", "{id}");
+            assert_eq!(p("2 cr 7:14"), "2 Chronicles 7:14", "{id}");
+            assert_eq!(p("Cantares 2"), "Song of Solomon 2", "{id}");
+            assert_eq!(p("Apocalipsis 21"), "Revelation 21", "{id}");
+            assert_eq!(p("Jonás 2"), "Jonah 2", "{id}");
+            assert_eq!(p("mc 1"), "Mark 1", "{id}");
+        }
     }
 
     #[test]

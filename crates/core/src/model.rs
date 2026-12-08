@@ -38,6 +38,9 @@ pub struct BookTitle {
     pub short: String,
     /// Full title ("The Gospel According to John"), possibly empty.
     pub long: String,
+    /// Abbreviation as the translation writes it ("Jn", USFM `\toc3`), possibly empty.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub abbrev: String,
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq, Eq)]
@@ -81,6 +84,22 @@ impl TranslationMeta {
     pub fn ref_name(&self, book: BookId) -> &str {
         let short = self.book_short(book);
         if book == BookId::PSALMS && short.starts_with("Psalm") { "Psalm" } else { short }
+    }
+
+    /// Whether the book names this translation spells are its own language's ("Juan",
+    /// "Apocalipsis") rather than the English canon's. English translations, and imports, whose
+    /// language isn't recorded, keep the English names for abbreviations and typed references.
+    pub fn names_books(&self) -> bool {
+        let lang = self.language.split(['-', '_']).next().unwrap_or("");
+        !lang.is_empty() && !lang.eq_ignore_ascii_case("en")
+    }
+
+    /// Compact book name ("Rom", or "Ro" in a Spanish translation that abbreviates it so).
+    pub fn book_abbrev(&self, book: BookId) -> &str {
+        match self.books.get(book.index()) {
+            Some(t) if self.names_books() && !t.abbrev.is_empty() => &t.abbrev,
+            _ => book.info().abbrev,
+        }
     }
 }
 
@@ -496,6 +515,15 @@ impl TranslationBuilder {
         }
         if let Some(l) = long.map(str::trim).filter(|s| !s.is_empty()) {
             t.long = collapse_ws(l);
+        }
+    }
+
+    /// The translation's own abbreviation for `book` ("Jn"); the first one given is kept.
+    pub fn set_book_abbrev(&mut self, book: BookId, abbrev: &str) {
+        let t = &mut self.meta.books[book.index()];
+        let abbrev = abbrev.trim();
+        if t.abbrev.is_empty() && !abbrev.is_empty() {
+            t.abbrev = collapse_ws(abbrev);
         }
     }
 

@@ -3,7 +3,7 @@
 use crate::books::VerseRef;
 use crate::highlight::TextSpan;
 use crate::model::Translation;
-use crate::reference::format_range;
+use crate::reference::format_range_in;
 
 /// The words a text selection covers, its verses' parts joined by spaces.
 pub fn span_text(t: &Translation, span: &TextSpan) -> Option<String> {
@@ -20,7 +20,7 @@ pub fn span_text(t: &Translation, span: &TextSpan) -> Option<String> {
 /// A text selection with its reference: `“so loved the world” — John 3:16 (KJV)`.
 pub fn format_span(t: &Translation, span: &TextSpan) -> Option<String> {
     let text = span_text(t, span)?;
-    Some(format!("“{text}” — {} ({})", format_range(span.first, span.last), t.meta.abbrev))
+    Some(format!("“{text}” — {} ({})", format_range_in(&t.meta, span.first, span.last), t.meta.abbrev))
 }
 
 /// One verse: `“text” — John 3:16 (KJV)`. Several: a reference line, then numbered verses.
@@ -32,10 +32,10 @@ pub fn format_verses(t: &Translation, refs: &[VerseRef]) -> Option<String> {
     let last = verses.last()?.0;
     let abbrev = &t.meta.abbrev;
     if verses.len() == 1 {
-        return Some(format!("“{}” — {} ({abbrev})", verses[0].1, first));
+        return Some(format!("“{}” — {} ({abbrev})", verses[0].1, format_range_in(&t.meta, first, first)));
     }
     let body: Vec<String> = verses.iter().map(|(r, text)| format!("{} {text}", r.verse)).collect();
-    Some(format!("{} ({abbrev})\n{}", format_range(first, last), body.join(" ")))
+    Some(format!("{} ({abbrev})\n{}", format_range_in(&t.meta, first, last), body.join(" ")))
 }
 
 #[cfg(test)]
@@ -70,6 +70,29 @@ mod tests {
         );
         let one = TextSpan { first: v16, start: 7, last: v16, end: 16 };
         assert_eq!(format_span(&t, &one).unwrap(), "“so loved” — John 3:16 (KJV)");
+    }
+
+    #[test]
+    fn a_spanish_text_names_its_own_books() {
+        let meta = TranslationMeta { abbrev: "RV1909".into(), language: "es".into(), ..Default::default() };
+        let mut b = TranslationBuilder::new(meta);
+        b.begin_book(BookId(42));
+        b.set_book_title(BookId(42), Some("Juan"), None);
+        b.begin_chapter(3);
+        b.begin_verse(16, 16);
+        b.text("Porque de tal manera amó Dios al mundo.");
+        b.begin_verse(17, 17);
+        b.text("Porque no envió Dios á su Hijo al mundo.");
+        let t = b.finish();
+        let v16 = VerseRef::new(BookId(42), 3, 16);
+        let v17 = VerseRef::new(BookId(42), 3, 17);
+        assert_eq!(
+            format_verses(&t, &[v16]).unwrap(),
+            "“Porque de tal manera amó Dios al mundo.” — Juan 3:16 (RV1909)"
+        );
+        assert!(format_verses(&t, &[v16, v17]).unwrap().starts_with("Juan 3:16–17 (RV1909)\n16 Porque"));
+        let span = TextSpan { first: v16, start: 21, last: v16, end: 25 };
+        assert_eq!(format_span(&t, &span).unwrap(), "“amó” — Juan 3:16 (RV1909)");
     }
 
     #[test]

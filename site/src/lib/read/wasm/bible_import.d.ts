@@ -8,6 +8,15 @@ export class Bible {
     free(): void;
     [Symbol.dispose](): void;
     /**
+     * The books as `translation` names them (`{name, abbrev}` by book index), or null when it keeps
+     * the English names.
+     */
+    bookNames(translation: string): any;
+    /**
+     * "Juan 3", "Salmos 23": `chapterLabel` with the book as `translation` names it.
+     */
+    chapterLabelIn(translation: string, index: number): string;
+    /**
      * Chapter `index` (0–1188) as blocks of styled runs, ready to typeset. A translation that
      * isn't loaded yet gives a `pending` chapter; one without the chapter a `missing` one.
      */
@@ -45,6 +54,10 @@ export class Bible {
      * (reading sessions and plans); left out, it's the first three.
      */
     exportStudy(format: string, translation: string, include: any): string;
+    /**
+     * `filterBooks`, reading the book names `translation` gives too ("hech" finds Hechos).
+     */
+    filterBooksIn(translation: string, input: string): Uint8Array;
     finishPlan(id: string, at?: number | null): void;
     /**
      * Increments whenever study data changes.
@@ -165,6 +178,11 @@ export class Bible {
      */
     studyItems(kind: string, translation: string): any;
     /**
+     * `suggestReferences`, reading the book names `translation` gives too ("Juan 3:16", "hch 2")
+     * and labelling the readings with them.
+     */
+    suggestReferencesIn(translation: string, input: string, limit: number): any;
+    /**
      * Bookmarks a verse or removes its bookmark; returns whether it's bookmarked now.
      */
     toggleBookmark(verse: any): boolean;
@@ -275,7 +293,9 @@ export interface InitOutput {
     readonly memory: WebAssembly.Memory;
     readonly __wbg_bible_free: (a: number, b: number) => void;
     readonly bibleSections: (a: number) => void;
+    readonly bible_bookNames: (a: number, b: number, c: number, d: number) => void;
     readonly bible_chapter: (a: number, b: number, c: number, d: number, e: number, f: number) => void;
+    readonly bible_chapterLabelIn: (a: number, b: number, c: number, d: number, e: number) => void;
     readonly bible_clearReading: (a: number, b: number, c: number) => void;
     readonly bible_copySpan: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => void;
     readonly bible_copyText: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => void;
@@ -285,6 +305,7 @@ export interface InitOutput {
     readonly bible_duplicateCustomPlan: (a: number, b: number, c: number, d: number) => void;
     readonly bible_eraseStudy: (a: number, b: number) => void;
     readonly bible_exportStudy: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => void;
+    readonly bible_filterBooksIn: (a: number, b: number, c: number, d: number, e: number, f: number) => void;
     readonly bible_finishPlan: (a: number, b: number, c: number, d: number, e: number, f: number) => void;
     readonly bible_generation: (a: number) => number;
     readonly bible_has: (a: number, b: number, c: number) => number;
@@ -315,6 +336,7 @@ export interface InitOutput {
     readonly bible_startPlan: (a: number, b: number, c: number, d: number, e: number) => void;
     readonly bible_stopPlan: (a: number, b: number, c: number, d: number) => void;
     readonly bible_studyItems: (a: number, b: number, c: number, d: number, e: number, f: number) => void;
+    readonly bible_suggestReferencesIn: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => void;
     readonly bible_toggleBookmark: (a: number, b: number, c: number) => void;
     readonly bible_unload: (a: number, b: number, c: number) => void;
     readonly bible_verse: (a: number, b: number, c: number, d: number, e: number) => void;

@@ -161,9 +161,12 @@ impl ShareSheet {
         }
     }
 
-    fn reference(&self) -> String {
-        match (self.refs.first(), self.refs.last()) {
-            (Some(a), Some(b)) => bible_core::reference::format_range(*a, *b),
+    /// "John 3:16–18", with the book as `t` names it.
+    fn reference(&self, t: Option<&Translation>) -> String {
+        use bible_core::reference::{format_range, format_range_in};
+        match (self.refs.first(), self.refs.last(), t) {
+            (Some(a), Some(b), Some(t)) => format_range_in(&t.meta, *a, *b),
+            (Some(a), Some(b), None) => format_range(*a, *b),
             _ => String::new(),
         }
     }
@@ -172,7 +175,7 @@ impl ShareSheet {
         let plain: Vec<String> =
             self.refs.iter().filter_map(|r| t.find(*r)).map(|v| v.plain_text()).collect();
         let plain = plain.join(" ");
-        let reference = format!("{} ({})", self.reference(), t.meta.abbrev);
+        let reference = format!("{} ({})", self.reference(Some(t)), t.meta.abbrev);
         match format {
             CopyFormat::Plain => plain,
             CopyFormat::WithReference => bible_core::copy::format_verses(t, &self.refs)
@@ -206,7 +209,7 @@ impl ShareSheet {
                 return Outcome::Toast("Copied the image".into());
             }
             let png = crop_png(&image, self.card, ppp);
-            let name = format!("{}.png", self.reference().replace(':', "."));
+            let name = format!("{}.png", self.reference(t.map(|t| &**t)).replace(':', "."));
             match (png, purpose) {
                 (Some(png), Purpose::Save) => {
                     if let Some(path) = rfd::FileDialog::new()
@@ -276,7 +279,7 @@ impl ShareSheet {
             x,
             sheet.top() + 16.0,
             20.0,
-            &format!("Share {}", self.reference()),
+            &format!("Share {}", self.reference(t.map(|t| &**t))),
             theme::ui_semibold(15.0),
             p.ink,
             false,
@@ -289,7 +292,7 @@ impl ShareSheet {
         let size = card_size(o.shape);
         self.card = Rect::from_center_size(well.center(), size);
         if let Some(t) = t {
-            draw_card(&painter, self.card, t, &self.refs, &self.reference(), o);
+            draw_card(&painter, self.card, t, &self.refs, &self.reference(Some(t)), o);
         }
 
         // Options.
