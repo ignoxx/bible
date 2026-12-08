@@ -6,6 +6,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { load as bookPage } from '../../routes/read/[translation]/[book]/+page';
 import { load as chapterPage } from '../../routes/read/+layout.server';
+import { ReadApp } from './app.svelte';
 import { core, type Core } from './core';
 import type { Crumb } from './seo/meta';
 
@@ -88,5 +89,32 @@ describe('the Spanish translations', () => {
 		expect(kjv.book.name).toBe('Acts');
 		expect(kjv.chapters[0].label).toBe('Acts 1');
 		expect(kjv.prev?.name).toBe('John');
+	});
+
+	it("name the reader's chapter in Spanish, and in English again for the NLT after one", () => {
+		const john3 = c.books[JOHN].firstChapter + 2;
+		const content = c.chapter('rv1909', john3, { versePerLine: false, headings: true, verseNumbers: true });
+		const app = new ReadApp({
+			translations: c.bundled.map((id) => c.info(id)!),
+			sections: c.sections,
+			translation: 'rv1909',
+			chapter: john3,
+			content,
+			label: 'Juan 3',
+			short: 'Jn 3'
+		});
+		app.core = c;
+		app.loaded.add('rv1909');
+		expect(app.chapterName(john3)).toBe('Juan 3');
+		expect(app.chapterName(john3, true)).toBe('Jn 3');
+		expect(app.bookName(ACTS)).toBe('Hechos');
+		expect(app.suggestReferences('hch 2', 1)[0]?.label).toBe('Hechos 2');
+		// The NLT is read live and is English; search and study text still come from the RV1909.
+		app.settings.translation = 'nlt';
+		expect(app.textTranslation()).toBe('rv1909');
+		expect(app.chapterName(john3)).toBe('John 3');
+		expect(app.chapterName(john3, true)).toBe('John 3');
+		expect(app.bookName(ACTS)).toBe('Acts');
+		expect(app.suggestReferences('john 3', 1)[0]?.label).toBe('John 3');
 	});
 });
