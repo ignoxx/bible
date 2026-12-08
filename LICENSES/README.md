@@ -20,6 +20,8 @@ Strong's numbers and introductions are dropped; the verse text itself is unchang
 | `ylt` | Young's Literal Translation (1898) | `engylt` | Public domain | Robert Young; published 1862/1898. |
 | `dby` | Darby Translation (1890) | `engDBY` | Public domain | J. N. Darby; published 1867/1890. |
 | `wbs` | Webster Bible (1833) | `engwebster` | Public domain | Noah Webster's revision of the KJV. |
+| `rv1909` | Reina-Valera 1909 (Spanish) | `spaRV1909` | Public domain | Santa Biblia, Reina-Valera 1909, the translation of Reina and Valera. eBible.org: "Public Domain", "Dominio Público". Book abbreviations ("Jn", "Hch") are added by `xtask`, as the source has none. |
+| `bes` | La Biblia en Español Sencillo (2026, Spanish) | `spabes` | Public domain | Translated and edited by Irma Flores, AudioBiblia.org. eBible.org: "Public Domain". The pinned archive is the 2026-10-30 edition. Book abbreviations as for `rv1909`. |
 
 eBible.org's catalogue (`translations.csv`) and each archive's `copr.htm` state "Public Domain" for
 every source above; copies of those statements are reproduced in [`bibles.md`](bibles.md).

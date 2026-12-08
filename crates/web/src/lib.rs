@@ -13,6 +13,7 @@ use bible_core::books::{BIBLE_SECTIONS, BOOKS, CHAPTER_COUNT, FIRST_NT_BOOK, Tes
 use bible_core::content::{self, ContentOptions};
 use bible_core::highlight::{chars_from_utf16, utf16_from_chars};
 use bible_core::model::{Translation, TranslationMeta};
+use bible_core::reference::BookNames;
 use bible_core::search::{Query, Scope};
 use bible_core::study::{HighlightColor, Include, ReadingSession, StudyStore, TextSpan};
 use bible_core::{BookId, ChapterIdx, VerseRef, bundled, format, nlt_html, plans};
@@ -103,6 +104,30 @@ impl From<bible_core::reference::Reference> for Reference {
             label: r.display(),
         }
     }
+}
+
+impl Reference {
+    /// Labelled with the book as `meta` names it, when its language isn't English ("Juan 3:16").
+    fn named(r: bible_core::reference::Reference, meta: Option<&TranslationMeta>) -> Self {
+        let mut out = Reference::from(r);
+        if let Some(m) = meta.filter(|m| m.names_books()) {
+            out.label = match (r.verse, r.verse_end.filter(|&e| r.verse.is_some_and(|v| e > v))) {
+                (Some(v), Some(e)) => format!("{} {}:{v}–{e}", m.ref_name(r.book), r.chapter),
+                (Some(v), None) => format!("{} {}:{v}", m.ref_name(r.book), r.chapter),
+                (None, _) => format!("{} {}", m.ref_name(r.book), r.chapter),
+            };
+        }
+        out
+    }
+}
+
+/// A book as a translation in another language names it.
+#[derive(Serialize)]
+struct BookName {
+    /// "Juan", "San Mateo".
+    name: String,
+    /// "Jn", "Mt".
+    abbrev: String,
 }
 
 #[derive(Serialize)]
@@ -888,6 +913,67 @@ impl Bible {
 impl Bible {
     fn get(&self, id: &str) -> Result<&Translation, JsError> {
         self.translations.get(id).ok_or_else(|| JsError::new(&format!("{id} isn't loaded")))
+    }
+
+    /// The metadata of a loaded translation whose language isn't English.
+    fn naming(&self, translation: &str) -> Option<&TranslationMeta> {
+        self.translations.get(translation).map(|t| &t.meta).filter(|m| m.names_books())
+    }
+
+    fn names(&self, translation: &str) -> BookNames {
+        self.naming(translation).map(BookNames::of).unwrap_or_default()
+    }
+}
+
+/// Book names a translation gives in its own language, for the reader's toolbar, book lists and
+/// typed references. A translation that isn't loaded, or is in English, gives the English canon's:
+/// these then read exactly as `books`, `chapterLabel`, `filterBooks` and `suggestReferences` do.
+#[wasm_bindgen]
+impl Bible {
+    /// The books as `translation` names them (`{name, abbrev}` by book index), or null when it keeps
+    /// the English names.
+    #[wasm_bindgen(js_name = bookNames)]
+    pub fn book_names(&self, translation: &str) -> Result<JsValue, JsError> {
+        let Some(m) = self.naming(translation) else { return Ok(JsValue::NULL) };
+        let names: Vec<BookName> = BookId::all()
+            .map(|b| BookName { name: m.book_short(b).to_string(), abbrev: m.book_abbrev(b).to_string() })
+            .collect();
+        to_js(&names)
+    }
+
+    /// "Juan 3", "Salmos 23": `chapterLabel` with the book as `translation` names it.
+    #[wasm_bindgen(js_name = chapterLabelIn)]
+    pub fn chapter_label_in(&self, translation: &str, index: u16) -> String {
+        let c = chapter_idx(index);
+        match self.naming(translation) {
+            Some(m) => format!("{} {}", m.ref_name(c.book()), c.chapter()),
+            None => c.display(),
+        }
+    }
+
+    /// `filterBooks`, reading the book names `translation` gives too ("hech" finds Hechos).
+    #[wasm_bindgen(js_name = filterBooksIn)]
+    pub fn filter_books_in(&self, translation: &str, input: &str) -> Vec<u8> {
+        self.names(translation).filter_books(input).into_iter().map(|b| b.0).collect()
+    }
+
+    /// `suggestReferences`, reading the book names `translation` gives too ("Juan 3:16", "hch 2")
+    /// and labelling the readings with them.
+    #[wasm_bindgen(js_name = suggestReferencesIn)]
+    pub fn suggest_references_in(
+        &self,
+        translation: &str,
+        input: &str,
+        limit: u32,
+    ) -> Result<JsValue, JsError> {
+        let meta = self.naming(translation);
+        let refs: Vec<Reference> = self
+            .names(translation)
+            .suggest(input, limit as usize)
+            .into_iter()
+            .map(|r| Reference::named(r, meta))
+            .collect();
+        to_js(&refs)
     }
 }
 

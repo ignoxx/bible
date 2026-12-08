@@ -11,9 +11,9 @@ describe('/read', () => {
 		const data = await read({});
 		expect(data.restore).toBe(true);
 		expect(data.path).toBe('/read');
-		expect(data.title).toBe('Read the Bible Online Free – 7 Translations | Simply My Bible');
+		expect(data.title).toBe('Read the Bible Online Free – 9 Translations | Simply My Bible');
 		expect(data.description).toBe(
-			'Read the Bible free online in 7 translations: KJV, WEB, BSB, ASV, YLT, DBY and WBS. No account needed; it works offline and opens where you left off.'
+			'Read the Bible free online in 9 translations: KJV, WEB, BSB, ASV, YLT, DBY, WBS, RV1909 and BES. No account needed; it works offline.'
 		);
 		expect(data.description.length).toBeLessThanOrEqual(155);
 		for (const t of data.translations) expect(data.description).toContain(t.abbrev);

@@ -77,12 +77,12 @@ export function readerMeta(translations: { abbrev: string }[]): PageMeta & { typ
 	const n = abbrevs.length;
 	const list = n > 1 ? `${abbrevs.slice(0, -1).join(', ')} and ${abbrevs[n - 1]}` : (abbrevs[0] ?? '');
 	const count = `${n} ${n === 1 ? 'Translation' : 'Translations'}`;
+	const lead = `Read the Bible free online in ${count.toLowerCase()}: ${list}.`;
+	// The last clause goes when the list leaves no room for it, rather than being cut short.
+	const full = `${lead} No account needed; it works offline and opens where you left off.`;
 	return {
 		title: `Read the Bible Online Free – ${count}${BRAND}`,
-		description: clip(
-			`Read the Bible free online in ${count.toLowerCase()}: ${list}. No account needed; it works offline and opens where you left off.`,
-			155
-		),
+		description: clip(full.length <= 155 ? full : `${lead} No account needed; it works offline.`, 155),
 		path: '/read',
 		crumbs: [
 			{ name: 'Home', path: '/' },
@@ -107,13 +107,20 @@ export interface Crumb {
 }
 
 /** Home › KJV › John › 3 › 16, as far as the page goes. */
-export function crumbs(translation: { id: string; abbrev: string }, book?: Book, chapter?: number, verse?: number): Crumb[] {
+/** `name` is the book as the translation names it ("Juan"); its address keeps the English name. */
+export function crumbs(
+	translation: { id: string; abbrev: string },
+	book?: Book,
+	chapter?: number,
+	verse?: number,
+	name = book?.name
+): Crumb[] {
 	const out: Crumb[] = [
 		{ name: 'Home', path: '/' },
 		{ name: translation.abbrev, path: translationPath(translation.id) }
 	];
 	if (!book) return out;
-	out.push({ name: book.name, path: bookPath(translation.id, book) });
+	out.push({ name: name ?? book.name, path: bookPath(translation.id, book) });
 	if (!chapter) return out;
 	const chapterAt = `${bookPath(translation.id, book)}/${chapter}`;
 	out.push({ name: String(chapter), path: chapterAt });

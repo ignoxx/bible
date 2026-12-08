@@ -1,7 +1,9 @@
 //! The "All books" menus' type-ahead: typing narrows the books, the arrows move the highlight and
 //! return chooses, so a book is a few keys away.
 
+use bible_core::TranslationMeta;
 use bible_core::books::BookId;
+use bible_core::reference::BookNames;
 use bible_rs::book_filter::{self, Books, Pick};
 use bible_rs::theme::{self, Theme};
 use eframe::egui::{self, Key};
@@ -12,16 +14,24 @@ const JOHN: BookId = BookId(42);
 
 /// A select standing in for the search sidebar's, with its menu open; the state is the last pick.
 fn open() -> Harness<'static, Option<Pick>> {
+    open_in(None)
+}
+
+/// The same, naming the books as `meta`, the translation being read, does.
+fn open_in(meta: Option<TranslationMeta>) -> Harness<'static, Option<Pick>> {
+    let names = meta.as_ref().map(BookNames::of).unwrap_or_default();
     let mut harness = Harness::builder().with_size(egui::vec2(800.0, 700.0)).build_ui_state(
-        |ui, pick: &mut Option<Pick>| {
+        move |ui, pick: &mut Option<Pick>| {
             let anchor = ui.button("All books");
             let all: Vec<BookId> = BookId::all().collect();
+            let name = |b: BookId| meta.as_ref().map_or(b.name(), |m| m.book_short(b)).to_string();
             let books = Books {
                 current: None,
                 here: Some(JOHN),
                 listed: &all,
                 searchable: &all,
-                name: &|b: BookId| b.name().to_string(),
+                name: &name,
+                names: &names,
                 width: 200.0,
             };
             if let Some(p) = book_filter::show(&anchor, Theme::Light.palette(), books) {
@@ -79,4 +89,17 @@ fn return_with_nothing_typed_keeps_all_books() {
     harness.key_press(Key::Enter);
     harness.run();
     assert_eq!(*harness.state(), Some(Pick::All));
+}
+
+#[test]
+fn a_spanish_translation_lists_and_reads_its_own_names() {
+    let meta = bible_core::bundled::load("rv1909").unwrap().meta;
+    let mut harness = open_in(Some(meta));
+    assert!(harness.query_by_label("Juan (this book)").is_some());
+    assert!(harness.query_by_label("Génesis").is_some());
+    type_text(&mut harness, "hech");
+    assert!(harness.query_by_label("Hechos").is_some());
+    harness.key_press(Key::Enter);
+    harness.run();
+    assert_eq!(*harness.state(), Some(Pick::Book(BookId(43))));
 }

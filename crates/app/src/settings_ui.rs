@@ -2090,6 +2090,7 @@ fn about(ui: &mut Ui, p: &Palette) {
             ("WEB", "Public domain · “World English Bible” is a trademark of eBible.org"),
             ("BSB", "Dedicated to the public domain, 2023"),
             ("ASV · YLT · DBY · WBS", "Public domain"),
+            ("RV1909 · BES", "Public domain"),
         ],
     );
     ui.add_space(8.0);

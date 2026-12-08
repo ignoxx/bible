@@ -26,6 +26,7 @@ enum Ctx {
 pub(crate) enum TitleField {
     Short,
     Long,
+    Abbrev,
     Main(u8),
 }
 
@@ -43,6 +44,7 @@ pub struct UsfmParser<'b> {
     char_stack: Vec<(String, Option<Style>)>,
     short: String,
     long: String,
+    abbrev: String,
     main_titles: Vec<(u8, String)>,
 }
 
@@ -58,6 +60,7 @@ impl<'b> UsfmParser<'b> {
             char_stack: Vec::new(),
             short: String::new(),
             long: String::new(),
+            abbrev: String::new(),
             main_titles: Vec::new(),
         }
     }
@@ -273,6 +276,7 @@ impl<'b> UsfmParser<'b> {
                     match field {
                         TitleField::Short if self.short.is_empty() => self.short = text,
                         TitleField::Long => self.long = text,
+                        TitleField::Abbrev => self.abbrev = text,
                         TitleField::Main(l) => self.main_titles.push((l, text)),
                         _ => {}
                     }
@@ -293,10 +297,12 @@ impl<'b> UsfmParser<'b> {
             let long = smart_title_case(&long);
             let short = std::mem::take(&mut self.short);
             self.b.set_book_title(book, Some(&short), Some(&long));
+            self.b.set_book_abbrev(book, &std::mem::take(&mut self.abbrev));
         }
         self.main_titles.clear();
         self.short.clear();
         self.long.clear();
+        self.abbrev.clear();
     }
 }
 
@@ -330,6 +336,7 @@ pub(crate) fn para_kind(name: &str) -> Para {
         "d" => Para::Heading(MarkKind::PsalmTitle, 0),
         "toc" if level == Some(1) => Para::Title(TitleField::Long),
         "toc" if level == Some(2) => Para::Title(TitleField::Short),
+        "toc" if level == Some(3) => Para::Title(TitleField::Abbrev),
         "h" => Para::Title(TitleField::Short),
         "mt" => Para::Title(TitleField::Main(level.unwrap_or(1))),
         _ => Para::Ignore,
@@ -461,6 +468,18 @@ mod tests {
 \q1
 \v 2 He makes me lie down.
 "#;
+
+    #[test]
+    fn reads_a_books_abbreviation() {
+        let mut b = TranslationBuilder::new(TranslationMeta::default());
+        let src = "\\id JHN\n\\h Juan\n\\toc2 Juan\n\\toc3 Jn\n\\c 3\n\\p\n\\v 16 Porque de tal manera amó Dios al mundo.";
+        UsfmParser::new(&mut b).parse(src).unwrap();
+        let t = b.finish();
+        let john = BookId::from_code("JHN").unwrap();
+        assert_eq!(t.meta.books[john.index()].short, "Juan");
+        assert_eq!(t.meta.books[john.index()].abbrev, "Jn");
+        assert_eq!(t.meta.books[0].abbrev, "");
+    }
 
     #[test]
     fn parses_structure_styles_and_drops_apparatus() {

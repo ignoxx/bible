@@ -47,6 +47,16 @@ const FACTS: Record<(typeof TRANSLATIONS)[number]['id'], string[]> = {
 		"The Webster Bible (WBS) is Noah Webster's 1833 revision of the King James Version.",
 		'Its full title is "The Holy Bible, Containing the Old and New Testaments, in the Common Version, with Amendments of the Language".',
 		'It is in the public domain.'
+	],
+	rv1909: [
+		'The Reina-Valera 1909 (RV1909) is the 1909 edition of the Reina-Valera Spanish translation of the Bible.',
+		'eBible.org titles it "Santa Biblia — Reina Valera 1909" and credits the translation to Reina y Valera.',
+		'It is in the public domain (dominio público).'
+	],
+	bes: [
+		'La Biblia en Español Sencillo (BES) is a translation of the Bible into Spanish from AudioBiblia.org.',
+		'Irma Flores translated and edited it, and the text here is its 2026 edition.',
+		'It is in the public domain.'
 	]
 };
 

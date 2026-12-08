@@ -824,6 +824,15 @@ fn hanging(galley: Arc<Galley>, hang: f32) -> Arc<Galley> {
     Arc::new(g)
 }
 
+/// The word over a psalm: "PSALM", or the book's name in a translation in another language
+/// ("SALMOS" in Spanish).
+fn psalm_word(t: Option<&Translation>) -> String {
+    match t {
+        Some(t) if t.meta.names_books() => t.meta.ref_name(BookId::PSALMS).to_uppercase(),
+        _ => "PSALM".into(),
+    }
+}
+
 /// The heading at the top of a chapter. Chapter 1 shows the book's title, its long name and a
 /// CHAPTER 1 label; later chapters a book-name label over a large numeral; psalms a left-aligned
 /// PSALM n label followed by the psalm's own heading and title.
@@ -835,9 +844,9 @@ fn chapter_head(b: &mut Builder<'_, '_>, t: Option<&Translation>, c: ChapterIdx,
     if cx.typo.quiet_head {
         // Focus mode: the book, chapter and translation in one tertiary line, 16 pt above a
         // 20 pt gap.
-        let book = if c.book() == BookId::PSALMS { "Psalm".to_string() } else { short.clone() };
+        let book = if c.book() == BookId::PSALMS { psalm_word(t) } else { short.to_uppercase() };
         let abbrev = t.map(|t| t.meta.abbrev.clone()).unwrap_or_default();
-        let label = format!("{} {} · {abbrev}", book.to_uppercase(), c.chapter());
+        let label = format!("{book} {} · {abbrev}", c.chapter());
         b.label_line_in(&label, single_column, p.ink_3);
         // The design's spacing in points, whatever the size: 16 under the 16 pt label, then 20.
         b.y += 16.0 - (cx.s(text::LABEL.line_height) - text::LABEL.line_height);
@@ -846,7 +855,7 @@ fn chapter_head(b: &mut Builder<'_, '_>, t: Option<&Translation>, c: ChapterIdx,
         return;
     }
     if c.book() == BookId::PSALMS && single_column {
-        b.label_line(&format!("PSALM {}", c.chapter()), false);
+        b.label_line(&format!("{} {}", psalm_word(t), c.chapter()), false);
         b.psalm_head = true;
         b.space = cx.s(16.0);
         b.after_heading = true;
@@ -1071,7 +1080,7 @@ pub fn layout_parallel(
             _ => None,
         });
         let label = if c.book() == BookId::PSALMS {
-            format!("PSALM {}", c.chapter())
+            format!("{} {}", psalm_word(first_t), c.chapter())
         } else {
             let name = first_t
                 .map(|t| t.meta.book_short(c.book()).to_string())

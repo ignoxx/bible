@@ -7,7 +7,6 @@
 <script lang="ts">
 	import { tick } from 'svelte';
 	import { getApp } from '../app.svelte';
-	import { filterBooks } from '../core';
 	import { MenuSeparator, Popover, TextField } from '../ui';
 
 	interface Props {
@@ -52,7 +51,7 @@
 	let active = $state<number | null>(null);
 	let list = $state<HTMLElement>();
 
-	const name = (b: number) => app.core?.books[b]?.name ?? '';
+	const name = (b: number) => (app.core?.books[b] ? app.bookName(b) : '');
 	const typing = $derived(query.trim() !== '');
 
 	const rows = $derived.by((): Row[] => {
@@ -63,7 +62,8 @@
 			return out.concat(listed.map((b) => row(b)));
 		}
 		const pool = new Set(searchable ?? listed);
-		return filterBooks(query)
+		return app
+			.filterBooks(query)
 			.filter((b) => pool.has(b))
 			.map((b) => row(b));
 	});

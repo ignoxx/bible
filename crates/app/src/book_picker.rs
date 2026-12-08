@@ -117,7 +117,11 @@ pub fn show(
 
 fn book_name(meta: Option<&TranslationMeta>, b: BookId) -> String {
     let name = meta.map_or(b.name(), |m| m.book_short(b));
-    if name.chars().count() > MAX_NAME { b.info().abbrev.to_string() } else { name.to_string() }
+    if name.chars().count() > MAX_NAME {
+        meta.map_or(b.info().abbrev, |m| m.book_abbrev(b)).to_string()
+    } else {
+        name.to_string()
+    }
 }
 
 /// A book's column across both testaments (0–5) and its row.
@@ -213,7 +217,8 @@ fn books(
     // The books what's typed could mean, best first (all of them when nothing is).
     let typing = !state.query.is_empty();
     let matches: Vec<usize> = if typing {
-        bible_core::reference::filter_books(&state.query).iter().map(|b| b.index()).collect()
+        let names = meta.map(bible_core::reference::BookNames::of).unwrap_or_default();
+        names.filter_books(&state.query).iter().map(|b| b.index()).collect()
     } else {
         Vec::new()
     };

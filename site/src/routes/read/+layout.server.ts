@@ -1,6 +1,6 @@
 import { error } from '@sveltejs/kit';
 import { bookOf, chapterFromPath, chapterPath } from '#lib/read/books.js';
-import { chapterLabel, core, DEFAULT_CHAPTER, DEFAULT_TRANSLATION } from '#lib/read/core.js';
+import { core, DEFAULT_CHAPTER, DEFAULT_TRANSLATION } from '#lib/read/core.js';
 import { chapterDescription, chapterTitle, crumbs, readerMeta } from '#lib/read/seo/meta.js';
 import { contentOptions, defaultTypography } from '#lib/read/settings.js';
 import type { LayoutServerLoad } from './$types';
@@ -26,6 +26,8 @@ export const load: LayoutServerLoad = async ({ params }) => {
 	const info = translations.find((t) => t.id === translation)!;
 	const book = bookOf(c.books, chapter);
 	const n = chapter - book.firstChapter + 1;
+	// "Juan 3" in a Spanish text: the book as the translation names it.
+	const label = c.chapterLabel(translation, chapter);
 	return {
 		translations,
 		sections: c.sections,
@@ -34,11 +36,11 @@ export const load: LayoutServerLoad = async ({ params }) => {
 		content,
 		restore: !params.book,
 		path: chapterPath(c.books, translation, chapter),
-		label: chapterLabel(chapter),
-		short: `${book.abbrev} ${n}`,
-		title: chapterTitle(chapterLabel(chapter), info.abbrev),
-		description: chapterDescription(chapterLabel(chapter), info.abbrev, c.verses(translation, chapter)),
-		crumbs: crumbs(info, book, n),
+		label,
+		short: `${c.bookAbbrev(translation, book)} ${n}`,
+		title: chapterTitle(label, info.abbrev),
+		description: chapterDescription(label, info.abbrev, c.verses(translation, chapter)),
+		crumbs: crumbs(info, book, n, undefined, c.bookName(translation, book)),
 		...(params.book ? {} : readerMeta(translations))
 	};
 };

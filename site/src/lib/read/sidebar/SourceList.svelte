@@ -30,12 +30,19 @@
 	const activePlans = $derived(app.plans().filter((p) => p.finished === null).length);
 	const abbrev = $derived(app.info(app.textTranslation())?.abbrev ?? '');
 	const filter = $derived(st.filter.trim().toLowerCase());
+	/** Lower case without accents, so "genesis" finds Génesis. */
+	const fold = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+	/** The English name, or the one the text being read gives (a Spanish text's "Juan"). */
+	const named = (b: Book) => {
+		const own = app.bookName(b.index);
+		return b.name.toLowerCase().includes(filter) || (own !== b.name && fold(own).includes(fold(filter)));
+	};
 	const groups = $derived(
 		st.groups
 			.map((group, index) => ({
 				...group,
 				index,
-				books: group.books.map((i) => books[i]).filter((b) => !filter || b.name.toLowerCase().includes(filter))
+				books: group.books.map((i) => books[i]).filter((b) => !filter || named(b))
 			}))
 			.filter((group) => group.books.length > 0)
 	);
@@ -250,7 +257,7 @@
 					{#if here}
 						<Row
 							bind:el={currentRow}
-							label={b.name}
+							label={app.bookName(b.index)}
 							indent={24}
 							count={b.chapters}
 							marks={marked?.marks}
@@ -261,7 +268,7 @@
 						/>
 					{:else}
 						<Row
-							label={b.name}
+							label={app.bookName(b.index)}
 							indent={24}
 							marks={marked?.marks}
 							title={marked && summary(marked)}

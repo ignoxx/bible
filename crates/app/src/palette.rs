@@ -165,7 +165,9 @@ impl CommandPalette {
         let mut first_ref = None;
         if !q.is_empty() {
             // Only references that exist in the translation being read (Jonah has no 3:16).
-            let refs: Vec<_> = reference::suggest(q, 8)
+            let names = meta.as_ref().map(reference::BookNames::of).unwrap_or_default();
+            let refs: Vec<_> = names
+                .suggest(q, 8)
                 .into_iter()
                 .filter(|r| match (&translation, r.verse) {
                     (Some(t), Some(_)) => t.find(r.verse_ref()).is_some(),

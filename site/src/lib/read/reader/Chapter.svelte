@@ -6,7 +6,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import { glyphsIn, type Glyph } from '../../objects/glyphs';
-	import type { Block, ChapterContent, HighlightColor, Run, VerseMarks } from '../core';
+	import { namesBooks, type Block, type ChapterContent, type HighlightColor, type Run, type VerseMarks } from '../core';
 	import Icon from '../ui/Icon.svelte';
 	import { runClass, segments, washes, type Piece, type Wash } from './segments';
 
@@ -16,6 +16,9 @@
 		/** "John 3", for a chapter still loading. */
 		label: string;
 		abbrev: string;
+		/** The translation's language: a text in another language is marked as such, and names
+		 *  the Psalms itself ("SALMOS 23"). */
+		language?: string;
 		marks: Map<number, VerseMarks>;
 		selected: ReadonlySet<number>;
 		flash: number | null;
@@ -36,6 +39,7 @@
 		content,
 		label,
 		abbrev,
+		language,
 		marks,
 		selected,
 		flash,
@@ -82,8 +86,11 @@
 	const book = $derived(content?.bookName ?? label.replace(/ \d+$/, ''));
 	const number = $derived(content?.chapter ?? Number(label.match(/\d+$/)?.[0] ?? 1));
 	const psalm = $derived(content ? content.book === PSALMS : label.startsWith('Psalm '));
-	/** "John 3", "Psalm 23", as chapterLabel names it. */
-	const name = $derived(`${psalm ? 'Psalm' : book} ${number}`);
+	const own = $derived(namesBooks(language === undefined ? undefined : { language }));
+	/** "Psalm", or the book's own name in a translation in another language ("Salmos"). */
+	const psalmWord = $derived(own ? book : 'Psalm');
+	/** "John 3", "Psalm 23", as chapterLabel names it; "Juan 3", "Salmos 23" in a Spanish text. */
+	const name = $derived(`${psalm ? psalmWord : book} ${number}`);
 	/** One h1 a page, like its title and address: the chapter they name. The chapters around it are h2s. */
 	const heading = $derived(anchors ? 'h1' : 'h2');
 
@@ -123,7 +130,7 @@
 				style:--hl={hl(w.color)}>{#each w.pieces as p, k (k)}{@render piece(p)}{/each}</span
 			>{:else}{#each w.pieces as p, k (k)}{@render piece(p)}{/each}{/if}{/each}{/snippet}
 
-<section class="chapter" class:justify data-chapter={index} class:message={!!message}>
+<section class="chapter" class:justify data-chapter={index} class:message={!!message} lang={own ? language : undefined}>
 	<!-- Each head is a heading naming the chapter ("James 2", "Psalm 5"); labels set it in capitals. -->
 	{#if quiet}
 		<header class="head quiet">

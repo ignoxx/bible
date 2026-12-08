@@ -76,11 +76,11 @@ URLs and SHA-256 digests are pinned in the repository, using the same USFM impor
 
 ## Translations and licensing
 
-Only public-domain texts are bundled: KJV, WEB, BSB, ASV, YLT, Darby, Webster (provenance and
-licence notes in `LICENSES/`). Bible in Basic English was left out because its status outside the
-US is unclear. Copyrighted translations — NLT, NASB, LSB, ESV, NIV, … — never appear in the
-repository: no text, no derived index, no test fixtures (tests use public-domain words in the
-*format* of each source).
+Only public-domain texts are bundled: KJV, WEB, BSB, ASV, YLT, Darby, Webster, and in Spanish the
+Reina-Valera 1909 and La Biblia en Español Sencillo (provenance and licence notes in `LICENSES/`).
+Bible in Basic English was left out because its status outside the US is unclear. Copyrighted
+translations — NLT, NASB, LSB, ESV, NIV, … — never appear in the repository: no text, no derived
+index, no test fixtures (tests use public-domain words in the *format* of each source).
 
 The pluggable provider interface (`Library` → bundled / imported / online entries, all answering
 `chapter(id, chapter)` without blocking) gives users two routes to licensed texts:

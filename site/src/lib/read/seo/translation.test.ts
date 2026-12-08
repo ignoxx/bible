@@ -35,7 +35,7 @@ let infos: TranslationInfo[];
 beforeAll(async () => {
 	const c = await core();
 	infos = await Promise.all(c.bundled.map((id) => c.load(id)));
-	expect(infos).toHaveLength(7);
+	expect(infos).toHaveLength(9);
 }, 60_000);
 
 describe("a translation's page", () => {
@@ -49,7 +49,8 @@ describe("a translation's page", () => {
 	it('starts its description with what the translation is, uncut', async () => {
 		for (const info of infos) {
 			const { meta, about } = await pageData(info.id);
-			const subject = info.id === 'ylt' ? info.name : `The ${info.name}`;
+			// Names that read without "The": "Young's…", and the Spanish "La Biblia…".
+			const subject = ['ylt', 'bes'].includes(info.id) ? info.name : `The ${info.name}`;
 			const [lead, rest] = meta.description.split(` ${OFFER}`);
 			expect(lead, info.id).toMatch(new RegExp(`^${subject} \\(${info.abbrev}\\)(, [^,]+,)? is `));
 			expect(about[0].startsWith(lead), info.id).toBe(true);

@@ -12,8 +12,8 @@ use crate::format;
 #[cfg(feature = "bundled")]
 use crate::model::{Translation, TranslationMeta};
 
-/// The bundled translations, in the order they are offered to the reader.
-pub const IDS: &[&str] = &["kjv", "web", "bsb", "asv", "ylt", "dby", "wbs"];
+/// The bundled translations, in the order they are offered to the reader: English, then Spanish.
+pub const IDS: &[&str] = &["kjv", "web", "bsb", "asv", "ylt", "dby", "wbs", "rv1909", "bes"];
 
 #[cfg(feature = "bundled")]
 macro_rules! bbl {
@@ -28,8 +28,17 @@ macro_rules! bbl {
 
 /// `(id, compressed bytes)`, in the order of [`IDS`].
 #[cfg(feature = "bundled")]
-pub static BUNDLED: &[(&str, &[u8])] =
-    &[bbl!("kjv"), bbl!("web"), bbl!("bsb"), bbl!("asv"), bbl!("ylt"), bbl!("dby"), bbl!("wbs")];
+pub static BUNDLED: &[(&str, &[u8])] = &[
+    bbl!("kjv"),
+    bbl!("web"),
+    bbl!("bsb"),
+    bbl!("asv"),
+    bbl!("ylt"),
+    bbl!("dby"),
+    bbl!("wbs"),
+    bbl!("rv1909"),
+    bbl!("bes"),
+];
 
 pub const DEFAULT_ID: &str = "kjv";
 
@@ -43,6 +52,8 @@ pub fn year(id: &str) -> Option<u16> {
         "ylt" => 1898,
         "dby" => 1890,
         "wbs" => 1833,
+        "rv1909" => 1909,
+        "bes" => 2026,
         _ => return None,
     })
 }
@@ -57,6 +68,8 @@ pub fn description(id: &str) -> Option<&'static str> {
         "ylt" => "Very literal · 1898",
         "dby" => "Literal · 1890",
         "wbs" => "Revision of the KJV · 1833",
+        "rv1909" => "Classic Spanish · 1909",
+        "bes" => "Simple modern Spanish",
         _ => return None,
     })
 }
@@ -96,8 +109,75 @@ mod tests {
                 assert!(t.has_chapter(c), "{id} is missing {}", c.display());
             }
             let first = t.find(VerseRef::new(BookId::GENESIS, 1, 1)).unwrap();
-            assert!(first.text.contains("beginning"), "{id}: {}", first.text);
+            let beginning = if t.meta.language == "es" { "principio" } else { "beginning" };
+            assert!(first.text.contains(beginning), "{id}: {}", first.text);
         }
+    }
+
+    #[test]
+    fn english_texts_keep_the_english_book_names_and_abbreviations() {
+        for id in ["kjv", "web", "bsb", "asv", "ylt", "dby", "wbs"] {
+            let m = load(id).unwrap().meta;
+            assert_eq!(m.language, "en", "{id}");
+            assert!(!m.names_books(), "{id}");
+            for b in BookId::all() {
+                assert_eq!(m.book_abbrev(b), b.info().abbrev, "{id} {}", b.name());
+            }
+        }
+    }
+
+    #[test]
+    fn spanish_texts_load_with_their_own_book_names() {
+        let john = BookId::from_code("JHN").unwrap();
+        let rev = BookId::REVELATION;
+        let rv = load("rv1909").unwrap();
+        assert_eq!((rv.meta.abbrev.as_str(), rv.meta.name.as_str()), ("RV1909", "Reina-Valera 1909"));
+        assert_eq!(rv.meta.language, "es");
+        assert!(rv.meta.names_books());
+        assert_eq!(rv.meta.book_short(john), "Juan");
+        assert_eq!(rv.meta.book_short(rev), "Apocalipsis");
+        // The source's own spelling, saint included.
+        assert_eq!(rv.meta.book_short(BookId::from_code("MAT").unwrap()), "San Mateo");
+        assert_eq!(rv.meta.book_short(BookId::GENESIS), "Génesis");
+        assert_eq!(rv.meta.ref_name(BookId::PSALMS), "Salmos");
+        assert_eq!(rv.meta.book_abbrev(john), "Jn");
+        assert_eq!(rv.meta.book_abbrev(rev), "Ap");
+        assert_eq!(rv.meta.book_abbrev(BookId::from_code("1CO").unwrap()), "1 Co");
+        assert_eq!(
+            rv.find(VerseRef::new(john, 3, 16)).unwrap().text,
+            "Porque de tal manera amó Dios al mundo, que ha dado á su Hijo unigénito, para que todo aquel que \
+             en él cree, no se pierda, mas tenga vida eterna."
+        );
+
+        let bes = load("bes").unwrap();
+        assert_eq!((bes.meta.abbrev.as_str(), bes.meta.language.as_str()), ("BES", "es"));
+        assert_eq!(bes.meta.book_short(john), "Juan");
+        assert_eq!(bes.meta.book_abbrev(rev), "Ap");
+        assert_eq!(
+            bes.find(VerseRef::new(BookId::PSALMS, 23, 1)).unwrap().text,
+            "El Señor es mi pastor; no me faltará ningún bien."
+        );
+    }
+
+    #[test]
+    fn spanish_search_ignores_accents() {
+        use crate::search::{Scope, run};
+        let t = load("rv1909").unwrap();
+        let refs = |q: &str, scope: Scope| -> Vec<String> {
+            run(&t, q, scope, false)
+                .verses
+                .iter()
+                .map(|&i| t.verse_view(i).unwrap().reference().to_string())
+                .collect()
+        };
+        let john = BookId::from_code("JHN").unwrap();
+        // "á su Hijo unigénito", typed without accents.
+        assert_eq!(refs("\"a su hijo unigenito\"", Scope::Book(john)), ["John 3:16"]);
+        // Accented or not, the same verses.
+        let corazon = refs("corazon", Scope::All);
+        assert!(corazon.len() > 100, "{}", corazon.len());
+        assert_eq!(refs("corazón", Scope::All), corazon);
+        assert!(refs("jehova pastor", Scope::Book(BookId::PSALMS)).contains(&"Psalm 23:1".to_string()));
     }
 
     #[test]

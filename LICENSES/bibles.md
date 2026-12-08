@@ -1,6 +1,7 @@
 # Source copyright statements
 
-Verbatim text of each eBible.org archive's `copr.htm`, as downloaded on 2026-10-14.
+Verbatim text of each eBible.org archive's `copr.htm`, as downloaded on 2026-10-14 (the Spanish
+texts on 2026-12-01).
 
 
 ## KJV — `eng-kjv2006`
@@ -108,4 +109,36 @@ Verbatim text of each eBible.org archive's `copr.htm`, as downloaded on 2026-10-
 > Translation by: Noah Webster  
 > 2024-08-01  
 > HTML generated with Haiola by eBible.org 13 Oct 2026 from source files dated 12 Dec 2025  
+> Public Domain  
+
+## RV1909 — `spaRV1909`
+
+> Santa Biblia — Reina Valera 1909  
+> Santa Biblia — Reina Valera 1909  
+> Santa Biblia — Reina Valera 1909  
+> The Holy Bible in Spanish, Reina Valera translation of 1909  
+> Public Domain  
+> Language: Español (Spanish)  
+> Dialect: Castellano 1909  
+> Translation by: Reina y Valera  
+> Dominio Público  
+> 2013-12-13  
+> HTML generated with Haiola by eBible.org 30 Oct 2026 from source files dated 10 Aug 2015  
+> Public Domain  
+
+## BES — `spabes`
+
+> La Biblia en Español Sencillo 2026  
+> La Biblia en Español Sencillo 2026  
+> La Biblia en Español Sencillo 2026  
+> The Holy Bible in Simple Spanish, 2026  
+> Public Domain  
+> Language: Español (Spanish)  
+> Dialect: Latin America/Mexico  
+> Translation by: AudioBiblia.org  
+> La Biblia en Español Sencillo 2026  
+> traducido y editado por Irma Flores email: info@audiobiblia.org  
+> audiobiblia.org  
+> 2026-10-30  
+> HTML generated with Haiola by eBible.org 30 Oct 2026 from source files dated 30 Oct 2026  
 > Public Domain  

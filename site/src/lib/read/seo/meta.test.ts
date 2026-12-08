@@ -3,7 +3,7 @@ import { load } from '../../../routes/read/+layout.server';
 import { CHAPTERS, chapterLabel, Core, type Run } from '../core';
 import { translationBytes, wasmBytes } from '../node';
 import * as wasm from '../wasm/bible.js';
-import { chapterDescription, versesText } from './meta';
+import { chapterDescription, readerMeta, versesText } from './meta';
 
 const run = (text: string, more: Partial<Run> = {}): Run => ({
 	text,
@@ -79,4 +79,22 @@ describe('chapterDescription', () => {
 		}
 		expect(bad).toEqual([]);
 	}, 60_000);
+});
+
+describe('readerMeta', () => {
+	const abbrevs = (...list: string[]) => list.map((abbrev) => ({ abbrev }));
+
+	it('keeps the whole description while the list leaves room for it', () => {
+		expect(readerMeta(abbrevs('KJV', 'WEB', 'BSB', 'ASV', 'YLT', 'DBY', 'WBS')).description).toBe(
+			'Read the Bible free online in 7 translations: KJV, WEB, BSB, ASV, YLT, DBY and WBS. No account needed; it works offline and opens where you left off.'
+		);
+	});
+
+	it('drops its last clause, not the list, when the list is longer', () => {
+		const { description } = readerMeta(abbrevs('KJV', 'WEB', 'BSB', 'ASV', 'YLT', 'DBY', 'WBS', 'RV1909', 'BES'));
+		expect(description).toBe(
+			'Read the Bible free online in 9 translations: KJV, WEB, BSB, ASV, YLT, DBY, WBS, RV1909 and BES. No account needed; it works offline.'
+		);
+		expect(description.length).toBeLessThanOrEqual(155);
+	});
 });

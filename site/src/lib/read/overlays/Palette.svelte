@@ -5,7 +5,7 @@
 <script lang="ts">
 	import { onMount, tick, untrack } from 'svelte';
 	import { getApp, now, type Action } from '../app.svelte';
-	import { suggestReferences, type Reference } from '../core';
+	import type { Reference } from '../core';
 	import { SHORTCUTS, isMac, keycaps, rowCaps } from '../keyboard';
 	import { ago } from '../time';
 	import { Icon, Keycap, type IconName } from '../ui';
@@ -85,7 +85,7 @@
 		const id = app.textTranslation();
 		const abbrev = app.info(id)?.abbrev ?? '';
 		const loaded = app.loaded.has(id);
-		const name = (book: number) => core.books[book]?.name ?? '';
+		const name = (book: number) => (core.books[book] ? app.bookName(book) : '');
 		const verseText = (r: Reference) => {
 			const v = r.verse && loaded ? core.verse(id, { book: r.book, chapter: r.chapter, verse: r.verse }) : null;
 			return v ? v.runs.map((run) => run.text).join('') : null;
@@ -101,7 +101,7 @@
 
 		if (q) {
 			// Only references that exist in the translation being read (Jonah has no 3:16).
-			const refs = suggestReferences(q, 8).filter(
+			const refs = app.suggestReferences(q, 8).filter(
 				(r) => !loaded || (r.verse ? verseText(r) !== null : !!app.verses(id, r.chapterIndex)?.length)
 			);
 			first = refs[0];

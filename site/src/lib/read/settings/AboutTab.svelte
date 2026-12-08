@@ -9,7 +9,8 @@
 		['KJV', 'Public domain (Crown letters patent in the UK)'],
 		['WEB', 'Public domain · “World English Bible” is a trademark of eBible.org'],
 		['BSB', 'Dedicated to the public domain, 2023'],
-		['ASV · YLT · DBY · WBS', 'Public domain']
+		['ASV · YLT · DBY · WBS', 'Public domain'],
+		['RV1909 · BES', 'Public domain']
 	];
 	const FONTS = [
 		['Literata', 'SIL Open Font License 1.1'],
