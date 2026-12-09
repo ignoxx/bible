@@ -47,27 +47,36 @@ pub struct ImportOptions {
     pub unlock_key: Option<String>,
 }
 
-/// Normalizes ISO-639-2/3 and BCP-47 language tags to compact lower-case BCP-47 tags
-/// so `TranslationMeta::names_books()` and UI labels recognize imported languages.
+/// Normalizes ISO-639-2/3 primary codes and BCP-47 separators (`_` → `-`) to lower-case BCP-47
+/// tags so `TranslationMeta::names_books()` and UI labels recognize imported languages while
+/// preserving any region/script subtags (e.g. `"deu_AT"` → `"de-at"`).
 fn normalize_language(raw: &str) -> String {
     let trimmed = raw.trim();
     if trimmed.is_empty() {
         return String::new();
     }
-    let primary = trimmed.split(['-', '_']).next().unwrap_or(trimmed).to_ascii_lowercase();
-    match primary.as_str() {
-        "eng" => "en".into(),
-        "ger" | "deu" => "de".into(),
-        "spa" => "es".into(),
-        "fra" | "fre" => "fr".into(),
-        "por" => "pt".into(),
-        "ita" => "it".into(),
-        "nld" | "dut" => "nl".into(),
-        "lat" => "la".into(),
-        "ell" | "gre" | "grc" => "el".into(),
-        "heb" | "hbo" => "he".into(),
-        _ => trimmed.replace('_', "-").to_ascii_lowercase(),
+    let mut parts = trimmed.split(['-', '_']).filter(|s| !s.is_empty());
+    let Some(first) = parts.next() else { return String::new() };
+    let primary_lower = first.to_ascii_lowercase();
+    let primary = match primary_lower.as_str() {
+        "eng" => "en",
+        "ger" | "deu" => "de",
+        "spa" => "es",
+        "fra" | "fre" => "fr",
+        "por" => "pt",
+        "ita" => "it",
+        "nld" | "dut" => "nl",
+        "lat" => "la",
+        "ell" | "gre" | "grc" => "el",
+        "heb" | "hbo" => "he",
+        _ => primary_lower.as_str(),
+    };
+    let mut out = primary.to_string();
+    for sub in parts {
+        out.push('-');
+        out.push_str(&sub.to_ascii_lowercase());
     }
+    out
 }
 
 pub struct Imported {
@@ -600,11 +609,12 @@ mod tests {
         assert_eq!(imp.translation.meta.book_short(BookId::GENESIS), "1. Mose");
         assert_eq!(imp.translation.meta.book_abbrev(BookId::GENESIS), "1Mo");
 
-        // Explicit option overrides detected language, and underscores normalize to BCP-47 hyphens.
+        // Explicit option overrides detected language; 3-letter codes keep region subtags.
         let imp_override =
-            import_path(&zef, &ImportOptions { language: Some("de_AT".into()), ..Default::default() })
+            import_path(&zef, &ImportOptions { language: Some("deu_AT".into()), ..Default::default() })
                 .unwrap();
         assert_eq!(imp_override.translation.meta.language, "de-at");
+        assert_eq!(normalize_language("eng-GB"), "en-gb");
 
         // OSIS <language> and xml:lang detection + Joel 4 per-verse handling.
         let osis = d.join("de.osis");

@@ -551,13 +551,7 @@ impl TranslationBuilder {
             }
             self.end_verse();
             self.pending_marks.retain(|(k, _, _)| k.has_text());
-            let offset = self
-                .verses
-                .iter()
-                .filter(|(c, _)| *c == joel2)
-                .map(|(_, v)| v.number_end)
-                .max()
-                .unwrap_or(27);
+            let offset = 27u8;
             self.seen.retain(|&(c, _)| c != joel3.0);
             for (c, v) in &mut self.verses {
                 if *c == joel3 {
@@ -769,15 +763,23 @@ impl TranslationBuilder {
         if let Some(mal) = BookId::from_code("MAL")
             && let (Some(mal3), Some(mal4)) = (ChapterIdx::new(mal, 3), ChapterIdx::new(mal, 4))
             && !verses.iter().any(|(c, _)| *c == mal4)
-            && verses.iter().any(|(c, v)| *c == mal3 && v.number > 18)
+            && verses.iter().any(|(c, v)| *c == mal3 && v.number_end > 18)
         {
+            let mut bridged = Vec::new();
             for (c, v) in &mut verses {
                 if *c == mal3 && v.number > 18 {
                     *c = mal4;
                     v.number -= 18;
                     v.number_end = v.number_end.saturating_sub(18).max(v.number);
+                } else if *c == mal3 && v.number_end > 18 {
+                    let mut ch4_copy = *v;
+                    ch4_copy.number = 1;
+                    ch4_copy.number_end -= 18;
+                    v.number_end = 18;
+                    bridged.push((mal4, ch4_copy));
                 }
             }
+            verses.extend(bridged);
         }
         verses.sort_by_key(|(c, v)| (c.0, v.number));
         let mut chapter_start = vec![0u32; CHAPTER_COUNT + 1];
@@ -991,5 +993,28 @@ mod tests {
         assert_eq!(t.find(VerseRef::new(mal, 3, 18)).unwrap().text, "m3:18");
         assert_eq!(t.find(VerseRef::new(mal, 4, 1)).unwrap().text, "m3:19");
         assert_eq!(t.find(VerseRef::new(mal, 4, 6)).unwrap().text, "m3:24");
+
+        // Partial Joel 2 (missing v27) still shifts Joel 3:1 to KJV 2:28, and a bridged
+        // Malachi 3:18-19 remains reachable at both Malachi 3:18 and Malachi 4:1.
+        let mut partial = TranslationBuilder::new(meta());
+        partial.begin_book(joel);
+        partial.begin_chapter(2);
+        partial.begin_verse(26, 26);
+        partial.text("j2:26");
+        partial.begin_chapter(3);
+        partial.begin_verse(1, 1);
+        partial.text("j3:1");
+        partial.begin_chapter(4);
+        partial.begin_verse(1, 1);
+        partial.text("j4:1");
+        partial.begin_book(mal);
+        partial.begin_chapter(3);
+        partial.begin_verse(18, 19);
+        partial.text("m3:18-19");
+        let pt = partial.finish();
+        assert_eq!(pt.find(VerseRef::new(joel, 2, 28)).unwrap().text, "j3:1");
+        assert!(pt.find(VerseRef::new(joel, 2, 27)).is_none());
+        assert_eq!(pt.find(VerseRef::new(mal, 3, 18)).unwrap().text, "m3:18-19");
+        assert_eq!(pt.find(VerseRef::new(mal, 4, 1)).unwrap().text, "m3:18-19");
     }
 }
